@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generating Realistic Rainfall with Deep Learning - Martin Wright</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23F0EEE5'/><text x='50' y='72' font-size='70' font-family='IBM Plex Mono,monospace' text-anchor='middle' fill='%23B05730'>μ</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+</head>
+<body class="research-detail">
+    <header>
+        <h1>Martin Wright</h1>
+        <nav>
+            <a href="../index.html", class="active">Home</a>
+            <a href="../blog.html", class="active">Research</a>
+            <a href="../experience.html">Experience</a>
+            <a href="../aboutme.html", class="active">About</a>
+        </nav>
+    </header>
+
+    <main class="research-detail-page">
+
+        <div class="research-detail-header">
+            <h2>Generating Realistic Rainfall with Deep Learning</h2>
+            <div class="research-meta">
+                <span>March 2026</span>
+                <span>Deep Learning • Hydrology • Climate Modeling</span>
+            </div>
+            <div class="research-abstract">
+                Water-supply planning doesn't operate one reservoir at a time — it runs on whole-of-system models that simulate every source together, much like a liberalised energy market dispatches generators in order of cost to meet demand. Both kinds of models are only as good as the scenarios fed into them, and classic rainfall generators built from a handful of correlated gauges miss too much of the real picture — spatially, because rainfall falls in terrain-shaped patches rather than isolated points, and temporally, because they under-represent the multi-day, multi-catchment extremes that actually stress a system. This project asks whether a generative deep-learning model, trained on NIWA's nationwide gridded rainfall data, can fill that gap: learning the shape of a day's rainfall across Auckland's catchments and, once finished, sampling entirely new, physically plausible rainfall futures on demand — intelligence that could sharpen natural-peril insurance pricing, hydrological stress-testing, and decisions like how hard to run the Waikato supply each summer.
+            </div>
+        </div>
+
+        <div class="research-content">
+            <div class="content-section">
+                <h3>The Problem</h3>
+                <p>Auckland's water-supply system has to be planned as one network, not catchment by catchment — and the system model that tests it is only as good as the rainfall scenarios fed into it. Classic gauge-based generators miss too much of the real spatial and temporal picture to supply those scenarios well.</p>
+            </div>
+
+            <div class="content-section">
+                <h3>The Data</h3>
+                <p>NIWA's VCSN grids rainfall across the whole country at roughly 5 km resolution, accounting for the terrain that drives Auckland's catchment rainfall gradients. It is the ground truth this project bias-corrects seven downscaled CMIP6 GCMs against.</p>
+            </div>
+
+            <div class="content-section">
+                <h3>The Model</h3>
+                <p>A VQ-VAE-2 compresses each day's rainfall field into a short sequence of codes from a learned vocabulary. Training so far shows it capturing genuinely distinct spatial patterns — finishing it means adding a prior that can sample brand-new sequences from scratch.</p>
+            </div>
+
+            <div class="content-section">
+                <h3>The Payoff</h3>
+                <p>A finished generator would produce thousands of spatially coherent rainfall futures on demand — sharpening natural-peril insurance pricing, hydrological stress-testing, and day-to-day decisions like how hard to run the Waikato take each summer.</p>
+            </div>
+        </div>
+
+        <h3>Why Water Systems Need a Model, Not Just a Forecast</h3>
+
+        <!-- NOTE: confirm the exact expansion of "ISMM" with Martin before publishing -->
+        <div class="paper-body">
+            <p>Auckland's water supply is not one reservoir to be watched — it is an integrated network of ten reservoirs across the Hunua and Waitakere Ranges, backed up by a take from the Waikato River when the ranges run low. Planning for a network like that means simulating all of it together — every reservoir, intake and transfer, under the same climate sequence, at the same time — rather than studying each source in isolation. Watercare's planners run that whole-of-system simulation through what's often shorthanded an ISMM, an integrated source/system model of the network.</p>
+        </div>
+        <div class="paper-body">
+            <p>The logic behind it has a close cousin in a very different industry. In a liberalised electricity market, generators are not dispatched at random — they are ranked into a merit-order "stack" from cheapest marginal cost to most expensive, and the market operator calls on them in that order until supply meets demand; the last, most expensive generator needed sets the clearing price for everyone. A water system model runs the same logic over sources instead of power stations. Gravity-fed range water is cheap to use — low energy, simple treatment — while the Waikato take is comparatively expensive, constrained by pumping, treatment and resource-consent limits. The model has to decide, time step by time step, how far down that stack to reach to meet demand without running the cheap storage down too early.</p>
+        </div>
+        <div class="paper-body">
+            <p>Like any model, a system model is only as good as the climate sequence it is fed. Run it once against the observed historical record and it will only ever tell you how the network would have coped with the droughts and floods that actually happened — not a drought worse than anything on record, or a wet spell that hits every catchment in the network at once. Getting that input sequence right is most of the problem.</p>
+        </div>
+
+        <h3>Where Gauge-Based Rainfall Generators Fall Short</h3>
+
+        <div class="paper-body">
+            <p>The classic way to manufacture a longer or more extreme climate sequence is to fit a statistical model to a handful of long-record rain gauges, correlate them pairwise, and resample from that fitted structure. It is a reasonable approach for a small number of fixed points — it is exactly how the companion <a href="rainfall-extension.html">stochastic rainfall extension</a> project treats three Waikato virtual stations — but it was never designed to describe what is happening at the thousands of locations in between.</p>
+        </div>
+        <div class="paper-body">
+            <p>Rainfall does not fall in isolated dots at gauge locations — it falls in coherent, weather-system-shaped patches, heavily reshaped by terrain: the Hunua and Waitakere Ranges wring far more rain out of a passing front than the coastal lowlands only a few kilometres away. A handful of pairwise-correlated point series can reproduce the correlation between those specific points, but it cannot tell you what a storm looked like across the catchment as a whole, and it has no mechanism for keeping the generated pattern physically coherent rather than a statistically-plausible but spatially incoherent patchwork.</p>
+        </div>
+        <div class="paper-body">
+            <p>The same problem shows up in time. Many generators encode persistence through a simple structure — a lag-1 autocorrelation, or a wet/dry Markov chain — which reproduces average day-to-day dependence reasonably well but under-represents the clustering of multi-day storms and multi-week dry runs that actually stress a reservoir system. The events that matter most for planning — a drought gripping every catchment at once, or a storm that floods several sites simultaneously — are precisely the rare, joint behaviours that simple pairwise statistics reproduce worst.</p>
+        </div>
+        <div class="paper-body">
+            <p>What is actually needed is a model that treats rainfall as a whole spatial field evolving through time, trained on data that already encodes how terrain shapes rainfall — rather than bolting that structure on afterwards as a correlation matrix. That is exactly what a nationwide gridded climate dataset provides.</p>
+        </div>
+
+        <h3>NIWA's VCSN: A Rainfall Grid for the Whole Country</h3>
+
+        <div class="paper-body">
+            <p>NIWA maintains the Virtual Climate Station Network (VCSN), a roughly 5 km grid covering the whole of New Zealand, interpolated from the physical climate station network using methods that explicitly account for elevation. That matters here specifically because of terrain: a naive distance-based interpolation would smear the sharp rainfall gradient between the Hunua/Waitakere Ranges and the surrounding coastal plain into a flat average, while a terrain-aware grid preserves the orographic enhancement that drives those ranges' catchment yield.</p>
+        </div>
+        <div class="paper-body">
+            <p>That grid is the ground truth this project trains against. The underlying rainfall fields come from the CCAM regional climate model, dynamically downscaling seven CMIP6 global models (ACCESS-CM2, AWI-CM-1-1-MR, CNRM-CM6-1, EC-Earth3, GFDL-ESM4, NorESM2-MM and NZESM) to the same 60×60, 5 km grid over Auckland's water-supply catchments — but raw downscaled output still carries systematic climate-model bias. VCSN is what that output is bias-corrected against, so the fields the model eventually learns from look like real, terrain-shaped New Zealand rainfall rather than an uncorrected climate-model approximation of it.</p>
+        </div>
+        <div class="paper-body">
+            <p>Turning a sparse set of point gauges into a continuous, physically-informed rainfall surface is also what makes this problem tractable for a convolutional model in the first place: a VAE operates on images, and a terrain-aware national grid is what turns a day of rainfall into an image worth learning from.</p>
+        </div>
+
+        <h3>Stochastic Spatial Climate Intelligence</h3>
+
+        <div class="paper-body">
+            <p>Put VCSN-grounded, bias-corrected rainfall fields in front of a model built to compress and regenerate images, and the natural choice is a VQ-VAE-2: an encoder squeezes each day's 60×60 rainfall field down to a short sequence of discrete codes drawn from a learned vocabulary of 512 entries, captured at two levels of detail (a coarse pattern and a finer correction on top), and a decoder reconstructs the field from those codes alone. Explore what it has learned to represent below — hover a point to see the rainfall pattern behind it.</p>
+        </div>
+
+        <!-- PCA Explorer -->
+        <div class="pca-explorer">
+            <h3 class="pca-explorer-title">Latent Space Explorer</h3>
+            <p class="pca-explorer-desc">500 encoded days are projected to 2D with PCA — nearby points are days the model treats as similar. Hover any point to decode its code sequence back into a rainfall map.</p>
+            <div class="pca-explorer-body">
+                <div class="pca-plot-wrap">
+                    <div class="pca-axis-label pca-axis-y">PCA 2</div>
+                    <svg id="pca-svg" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid meet">
+                        <!-- axes -->
+                        <line x1="180" y1="10" x2="180" y2="350" stroke="#d4cdb8" stroke-width="1" stroke-dasharray="4 3"/>
+                        <line x1="10" y1="180" x2="350" y2="180" stroke="#d4cdb8" stroke-width="1" stroke-dasharray="4 3"/>
+                        <!-- cloud + points injected by JS -->
+                    </svg>
+                    <div class="pca-axis-label pca-axis-x">PCA 1</div>
+                </div>
+                <div class="pca-map-wrap">
+                    <div class="pca-map-label" id="pca-label">Hover a point</div>
+                    <div class="pca-img-frame">
+                        <img id="pca-img" src="" alt="" style="display:none;width:100%;height:100%;object-fit:contain;"/>
+                        <div id="pca-placeholder" class="pca-placeholder">
+                            <span>← select a point</span>
+                        </div>
+                    </div>
+                    <div class="pca-legend">
+                        <span>Dry</span>
+                        <div class="pca-legend-bar"></div>
+                        <span>Wet</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="paper-body">
+            <p>Today, that vocabulary is only used to reconstruct real days it has already seen — useful for checking that the codes capture genuinely distinct weather regimes (see the diagnostics in the technical appendix below), but not yet a generator. Finishing the model means adding a learned prior over the sequence of codes themselves — an autoregressive model, in the spirit of the PixelCNN-style prior used in the original VQ-VAE-2 paper, that learns which code sequences are plausible rather than just which codes reconstruct a given day.</p>
+        </div>
+        <div class="paper-body">
+            <p>Once that prior exists, generation becomes simple: sample a sequence of codes from the prior, conditioned on day-of-year and recent history, and decode them into a brand-new rainfall field that was never observed in the GCM or VCSN record — then repeat, day after day, to produce an arbitrarily long synthetic sequence. Because every catchment on the grid is decoded from the same sampled code sequence, the result is spatially co-variant by construction: the whole network gets wet, or stays dry, together, under one internally consistent sampled weather regime, rather than being stitched together from independently-correlated point series. That is the practical payoff of calling this "spatial climate intelligence" rather than just a weather generator — thousands of physically coherent rainfall futures, generated on demand, to stress-test a system model against.</p>
+        </div>
+
+        <h3>Applications: Pricing Risk, Modelling Floods, and Running the Waikato Harder</h3>
+
+        <div class="paper-body">
+            <p>Natural-peril insurers pricing flood and drought-linked risk need a large, representative sample of plausible loss-driving events — including rare, multi-catchment extremes well beyond anything in a 50-to-170-year historical record (see the companion <a href="rainfall-extension.html">stochastic rainfall extension</a> project for how short that record really is). A generative spatial model that can be resampled by the thousand gives actuaries a far richer basis for setting risk premia than a historical event catalogue alone, particularly for the correlated, regional events that drive the worst outcomes.</p>
+        </div>
+        <div class="paper-body">
+            <p>The same generated ensembles feed directly into hydrology: running thousands of synthetic rainfall sequences through a rainfall-runoff or reservoir simulation model stress-tests flood response, drought drawdown, and consent compliance across a far wider range of plausible futures than the single future that happened to occur.</p>
+        </div>
+        <div class="paper-body">
+            <p>The most direct payoff loops back to the energy-market analogy above. An electricity operator with a reliable demand forecast decides in advance how far down the generation stack to dispatch; a water utility with a reliable, probabilistic view of how dry the summer ahead is likely to be could do the same with its sources — deciding early how hard to run the comparatively expensive Waikato take versus holding it in reserve, easing off before restrictions bite when the outlook is wet, and leaning on it earlier when it is not. That forward-looking, probabilistic operating posture is only possible with a model that can generate many plausible near-term rainfall trajectories on demand — which is the practical promise of this project once it is finished.</p>
+        </div>
+
+        <h3>Technical Appendix: Model Formulation</h3>
+
+        <div class="paper-body">
+            <p>Everything above is the story; this section is for readers who want the mechanics, including the earlier continuous-VAE attempt that the VQ-VAE-2 replaced — kept here because the comparison is the clearest evidence for why a discrete codebook was the right call. In plain terms, both models are rewarded for two things at once: redrawing each day's rainfall accurately, and keeping their internal "fingerprints" tidy enough that yesterday's tells you something about today's. The diagram below lines up both architectures side by side; the equations that follow just make each box precise — the intuition survives if you skip them.</p>
+        </div>
+
+        <div style="max-width:750px; margin: 10px auto 30px auto;">
+            <svg viewBox="0 0 700 320" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:'IBM Plex Mono',monospace;">
+                <!-- Row 1: Continuous VAE -->
+                <text x="350" y="18" text-anchor="middle" font-size="12" font-weight="600" fill="#1a1a1a">Continuous &#946;-VAE — learned GRU prior</text>
+
+                <rect x="10" y="35" width="60" height="50" fill="#faf9f4" stroke="#1a1a1a" stroke-width="1.5" rx="3"/>
+                <text x="40" y="65" text-anchor="middle" font-size="12" fill="#1a1a1a">x&#8348;</text>
+                <text x="40" y="98" text-anchor="middle" font-size="8" fill="#888">rainfall field</text>
+
+                <line x1="70" y1="60" x2="93" y2="60" stroke="#1a1a1a" stroke-width="1.5"/>
+                <polygon points="93,60 86,56 86,64" fill="#1a1a1a"/>
+
+                <rect x="95" y="35" width="90" height="50" fill="#faf9f4" stroke="#1a1a1a" stroke-width="1.5" rx="3"/>
+                <text x="140" y="65" text-anchor="middle" font-size="11" fill="#1a1a1a">Encoder q&#966;</text>
+
+                <line x1="185" y1="60" x2="201" y2="60" stroke="#1a1a1a" stroke-width="1.5"/>
+                <polygon points="201,60 194,56 194,64" fill="#1a1a1a"/>
+
+                <circle cx="225" cy="60" r="22" fill="#faf9f4" stroke="#B05730" stroke-width="2"/>
+                <text x="225" y="64" text-anchor="middle" font-size="12" fill="#B05730">z&#8348;</text>
+                <text x="225" y="94" text-anchor="middle" font-size="8" fill="#888">latent code</text>
+
+                <line x1="247" y1="60" x2="373" y2="60" stroke="#1a1a1a" stroke-width="1.5"/>
+                <polygon points="373,60 366,56 366,64" fill="#1a1a1a"/>
+                <text x="310" y="50" text-anchor="middle" font-size="8" fill="#888">sample</text>
+
+                <rect x="375" y="35" width="90" height="50" fill="#faf9f4" stroke="#1a1a1a" stroke-width="1.5" rx="3"/>
+                <text x="420" y="65" text-anchor="middle" font-size="11" fill="#1a1a1a">Decoder p&#952;</text>
+
+                <line x1="465" y1="60" x2="483" y2="60" stroke="#1a1a1a" stroke-width="1.5"/>
+                <polygon points="483,60 476,56 476,64" fill="#1a1a1a"/>
+
+                <rect x="485" y="35" width="60" height="50" fill="#faf9f4" stroke="#1a1a1a" stroke-width="1.5" rx="3"/>
+                <text x="515" y="65" text-anchor="middle" font-size="12" fill="#1a1a1a">x&#770;&#8348;</text>
+                <text x="515" y="98" text-anchor="middle" font-size="8" fill="#888">reconstruction</text>
+
+                <!-- GRU prior mechanism, feeding the KL term -->
+                <circle cx="60" cy="135" r="18" fill="none" stroke="#666" stroke-width="1.2" stroke-dasharray="3 2"/>
+                <text x="60" y="139" text-anchor="middle" font-size="9" fill="#666">z&#8348;&#8331;&#8321;</text>
+
+                <line x1="78" y1="135" x2="108" y2="135" stroke="#666" stroke-width="1.2"/>
+                <rect x="110" y="115" width="80" height="40" fill="none" stroke="#666" stroke-width="1.2" stroke-dasharray="3 2" rx="3"/>
+                <text x="150" y="139" text-anchor="middle" font-size="10" fill="#666">GRU f&#968;</text>
+
+                <line x1="190" y1="135" x2="203" y2="135" stroke="#666" stroke-width="1.2"/>
+                <circle cx="225" cy="135" r="22" fill="none" stroke="#666" stroke-width="1.2" stroke-dasharray="3 2"/>
+                <text x="225" y="139" text-anchor="middle" font-size="9" fill="#666">prior</text>
+
+                <line x1="225" y1="113" x2="225" y2="83" stroke="#B05730" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <polygon points="225,83 221,91 229,91" fill="#B05730"/>
+                <text x="290" y="131" text-anchor="middle" font-size="9" fill="#B05730">pulled together</text>
+                <text x="290" y="142" text-anchor="middle" font-size="9" fill="#B05730">by KL, weight &#946;</text>
+
+                <line x1="10" y1="175" x2="690" y2="175" stroke="#d4cdb8" stroke-width="1" stroke-dasharray="2 4"/>
+
+                <!-- Row 2: VQ-VAE-2 -->
+                <text x="350" y="198" text-anchor="middle" font-size="12" font-weight="600" fill="#1a1a1a">VQ-VAE-2 — discrete codebook</text>
+
+                <rect x="10" y="215" width="60" height="50" fill="#faf9f4" stroke="#1a1a1a" stroke-width="1.5" rx="3"/>
+                <text x="40" y="245" text-anchor="middle" font-size="12" fill="#1a1a1a">x</text>
+
+                <line x1="70" y1="240" x2="93" y2="240" stroke="#1a1a1a" stroke-width="1.5"/>
+                <polygon points="93,240 86,236 86,244" fill="#1a1a1a"/>
+
+                <rect x="95" y="215" width="90" height="50" fill="#faf9f4" stroke="#1a1a1a" stroke-width="1.5" rx="3"/>
+                <text x="140" y="245" text-anchor="middle" font-size="11" fill="#1a1a1a">Encoder</text>
+
+                <line x1="185" y1="240" x2="201" y2="240" stroke="#1a1a1a" stroke-width="1.5"/>
+                <polygon points="201,240 194,236 194,244" fill="#1a1a1a"/>
+
+                <circle cx="225" cy="240" r="22" fill="#faf9f4" stroke="#B05730" stroke-width="2"/>
+                <text x="225" y="244" text-anchor="middle" font-size="12" fill="#B05730">z&#8337;</text>
+                <text x="225" y="274" text-anchor="middle" font-size="8" fill="#888">continuous</text>
+
+                <line x1="247" y1="240" x2="263" y2="240" stroke="#1a1a1a" stroke-width="1.5"/>
+                <polygon points="263,240 256,236 256,244" fill="#1a1a1a"/>
+                <text x="255" y="210" text-anchor="middle" font-size="8" fill="#888">nearest code</text>
+
+                <rect x="265" y="215" width="100" height="50" fill="#faf9f4" stroke="#1a1a1a" stroke-width="1.5" rx="3"/>
+                <rect x="273" y="223" width="14" height="14" fill="#B05730"/>
+                <rect x="291" y="223" width="14" height="14" fill="none" stroke="#888" stroke-width="1"/>
+                <rect x="309" y="223" width="14" height="14" fill="none" stroke="#888" stroke-width="1"/>
+                <rect x="273" y="241" width="14" height="14" fill="none" stroke="#888" stroke-width="1"/>
+                <rect x="291" y="241" width="14" height="14" fill="none" stroke="#888" stroke-width="1"/>
+                <rect x="309" y="241" width="14" height="14" fill="none" stroke="#888" stroke-width="1"/>
+                <text x="340" y="255" text-anchor="middle" font-size="10" fill="#1a1a1a">e</text>
+                <text x="315" y="284" text-anchor="middle" font-size="8" fill="#888">codebook, K=512</text>
+
+                <line x1="365" y1="240" x2="383" y2="240" stroke="#1a1a1a" stroke-width="1.5"/>
+                <polygon points="383,240 376,236 376,244" fill="#1a1a1a"/>
+
+                <rect x="385" y="215" width="90" height="50" fill="#faf9f4" stroke="#1a1a1a" stroke-width="1.5" rx="3"/>
+                <text x="430" y="245" text-anchor="middle" font-size="11" fill="#1a1a1a">Decoder</text>
+
+                <line x1="475" y1="240" x2="493" y2="240" stroke="#1a1a1a" stroke-width="1.5"/>
+                <polygon points="493,240 486,236 486,244" fill="#1a1a1a"/>
+
+                <rect x="495" y="215" width="60" height="50" fill="#faf9f4" stroke="#1a1a1a" stroke-width="1.5" rx="3"/>
+                <text x="525" y="245" text-anchor="middle" font-size="12" fill="#1a1a1a">x&#770;</text>
+
+                <!-- straight-through gradient bypass -->
+                <path d="M 340 268 Q 280 302 225 268" fill="none" stroke="#B05730" stroke-width="1.3" stroke-dasharray="4 3"/>
+                <polygon points="225,268 233,265 231,273" fill="#B05730"/>
+                <text x="282" y="309" text-anchor="middle" font-size="8" fill="#B05730">gradient skips the lookup (straight-through)</text>
+            </svg>
+        </div>
+
+        <div class="paper-body">
+            <p>Both models share the encoder/decoder shape on the outside; what differs is the bottleneck in the middle. The continuous VAE's latent $z_t$ is a point that can drift anywhere, gently reined in each step by a learned "expected" value from the GRU. The VQ-VAE-2 instead forces $z_e$ to snap onto one of a fixed set of codebook entries — there is no "anywhere in between", only a finite vocabulary of patterns.</p>
+        </div>
+
+        <div class="paper-body">
+            <p>The continuous VAE is trained to maximise a conditional evidence lower bound (ELBO), where the prior over the latent state is itself learned by a GRU-based transition model rather than fixed to $\mathcal{N}(0, I)$, so that it can capture day-to-day persistence:</p>
+        </div>
+        <div class="paper-body">
+            <p>$$\mathcal{L}_{VAE} = \mathbb{E}_{q_\phi(z_t|x_t,c_t)}\big[\log p_\theta(x_t \mid z_t, c_t)\big] - \beta \, D_{KL}\big(q_\phi(z_t|x_t,c_t)\,\|\,p_\theta(z_t \mid z_{t-1}, c_t)\big)$$</p>
+        </div>
+        <div class="paper-body">
+            <p>Reconstruction uses a per-pixel Gaussian log-likelihood over the encoded spatial field, and $\beta$ is annealed linearly from 0 to 1 over the first 30 epochs to avoid posterior collapse. Conditioning $c_t$ is a day-of-year cyclic encoding, and the encoder/decoder are convolutional over a 60×60 grid covering the Auckland water supply catchments, at 5km resolution, built from bias-corrected CCAM output for ACCESS-CM2, AWI-CM-1-1-MR, CNRM-CM6-1, EC-Earth3, GFDL-ESM4, NorESM2-MM and NZESM under the historical scenario.</p>
+        </div>
+
+        <div class="paper-body">
+            <p>The intuition: instead of an infinitely adjustable dial, force the model to describe every day using a fixed vocabulary of rainfall "words". The VQ-VAE-2 compresses each field into two levels of discrete codes (a coarse "top" level and a finer "bottom" level conditioned on it). Each encoder output is snapped to its nearest neighbour in a learned codebook of $K=512$ embeddings, with gradients passed through the non-differentiable lookup via the straight-through estimator:</p>
+        </div>
+        <div class="paper-body">
+            <p>$$\mathcal{L}_{VQ} = \|x - \hat{x}\|_1 \;+\; \|\text{sg}[z_e] - e\|_2^2 \;+\; \beta_c\,\|z_e - \text{sg}[e]\|_2^2$$</p>
+        </div>
+        <div class="paper-body">
+            <p>where $\text{sg}[\cdot]$ denotes stop-gradient, $e$ is the selected codebook embedding, and $\beta_c = 0.25$ is the commitment cost. Codebook entries are updated via exponential moving average (decay 0.99) rather than gradient descent, and dead codes (cluster size below 1) are periodically re-initialised from live encoder outputs to prevent codebook collapse.</p>
+        </div>
+
+        <h3>Latent Space Diagnostics</h3>
+
+        <div class="paper-body">
+            <p>To compare the two latent spaces directly, 500 days are encoded and projected to 2D with PCA. For the continuous VAE, this recovers the posterior mean $\mu$ per day directly. For the VQ-VAE-2 — which has no single continuous vector per day — the pre-quantization top-level features are global-average-pooled into a summary vector instead.</p>
+        </div>
+        <div class="paper-body">
+            <p>After 900 epochs, the VAE's projection concentrates ~99% of variance on a single principal component: effectively, the model has learned a one-dimensional "how wet was this day" axis rather than a rich space of distinct spatial patterns. The VQ-VAE-2, despite only 20 of a planned 500 epochs of training, splits variance roughly 60%/34% across its first two components — a much less degenerate structure. It has no learned prior over the discrete codes yet, so the explorer above visualises reconstructions of real days rather than freely generated samples.</p>
+        </div>
+
+        <h3>Why Move to a Discrete Latent Space?</h3>
+
+        <div class="paper-body">
+            <p>The original design used a standard β-VAE recipe: encode to $(\mu, \log\sigma^2)$, reparameterise, and reconstruct with a per-pixel Gaussian negative log-likelihood. That works well for smooth, roughly-Gaussian fields, but precipitation is heavy-tailed and mostly zero — a loss that minimises expected error under uncertainty is satisfied by predicting something close to the local average, not a specific plausible day. In practice this showed up as the near-degenerate latent space described above, and reconstructions that looked more like a smoothed climatology than an individual weather pattern.</p>
+        </div>
+        <div class="paper-body">
+            <p>Switching to a VQ-VAE-2 replaces the continuous Gaussian bottleneck with a discrete codebook. Because the model must reconstruct from one of a finite set of learned codes rather than a continuous mean, it can no longer default to "predict the average" — it has to commit to a specific pattern. Early results support this: a 60/34% PCA variance split versus 99/0.4% for the original VAE suggests meaningfully different rainfall regimes are being captured, rather than just overall wetness. That said, this model is only 20 of a planned 500 epochs into training, and a learned prior over the discrete codes still needs to be added before it can generate free-running sequences the way the original VAE does.</p>
+        </div>
+    </main>
+
+    <footer>
+        <p>&mu;</p>
+    </footer>
+
+    <style>
+        .pca-explorer {
+            background-color: #faf9f4;
+            border: 1px solid #d4cdb8;
+            padding: 30px;
+            margin-bottom: 40px;
+        }
+        .pca-explorer-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+        }
+        .pca-explorer-desc {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #3c3c3c;
+            max-width: 800px;
+            margin-bottom: 24px;
+        }
+        .pca-explorer-body {
+            display: flex;
+            gap: 50px;
+            align-items: flex-start;
+        }
+        .pca-plot-wrap {
+            display: grid;
+            grid-template-columns: auto 360px;
+            grid-template-rows: 360px auto;
+            align-items: center;
+            justify-items: center;
+            column-gap: 8px;
+            flex: 0 0 380px;
+        }
+        #pca-svg {
+            grid-row: 1;
+            grid-column: 2;
+            width: 360px;
+            height: 360px;
+            background: white;
+            border: 1px solid #d4cdb8;
+            display: block;
+        }
+        .pca-axis-label {
+            font-size: 11px;
+            color: #888;
+            font-family: 'IBM Plex Mono', monospace;
+            white-space: nowrap;
+        }
+        .pca-axis-y {
+            grid-row: 1;
+            grid-column: 1;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+        }
+        .pca-axis-x {
+            grid-row: 2;
+            grid-column: 2;
+            margin-top: 6px;
+        }
+        .pca-cloud-dot {
+            fill: #d4cdb8;
+            opacity: 0.6;
+        }
+        .pca-point {
+            fill: #B05730;
+            opacity: 0.85;
+            cursor: pointer;
+            transition: r 0.15s, opacity 0.15s;
+        }
+        .pca-point:hover, .pca-point.active {
+            fill: #1a1a1a;
+            opacity: 1;
+        }
+        .pca-map-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .pca-map-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #B05730;
+            min-height: 20px;
+            transition: color 0.2s;
+        }
+        .pca-img-frame {
+            width: 280px;
+            height: 280px;
+            border: 1px solid #d4cdb8;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pca-placeholder {
+            font-size: 13px;
+            color: #aaa;
+            font-style: italic;
+        }
+        .pca-legend {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px;
+            color: #888;
+            width: 280px;
+        }
+        .pca-legend-bar {
+            flex: 1;
+            height: 6px;
+            background: linear-gradient(to right, #f7fbff, #08519c);
+            border-radius: 2px;
+        }
+    </style>
+
+    <script>
+        (function () {
+            const SVG_NS = 'http://www.w3.org/2000/svg';
+            const svg = document.getElementById('pca-svg');
+            const img = document.getElementById('pca-img');
+            const placeholder = document.getElementById('pca-placeholder');
+            const label = document.getElementById('pca-label');
+
+            // Map normalised [-1,1] coords to SVG pixel space [20, 340]
+            function toSvg(norm) {
+                return 20 + (norm + 1) / 2 * 320;
+            }
+
+            function render(manifest) {
+                // Draw background cloud
+                (manifest.cloud || []).forEach(pt => {
+                    const c = document.createElementNS(SVG_NS, 'circle');
+                    c.setAttribute('cx', toSvg(pt.x));
+                    c.setAttribute('cy', toSvg(-pt.y)); // flip Y so positive is up
+                    c.setAttribute('r', '2');
+                    c.setAttribute('class', 'pca-cloud-dot');
+                    svg.appendChild(c);
+                });
+
+                // Draw representative points
+                manifest.points.forEach(pt => {
+                    const c = document.createElementNS(SVG_NS, 'circle');
+                    c.setAttribute('cx', toSvg(pt.pcaNormX));
+                    c.setAttribute('cy', toSvg(-pt.pcaNormY));
+                    c.setAttribute('r', '7');
+                    c.setAttribute('class', 'pca-point');
+
+                    function activate() {
+                        document.querySelectorAll('.pca-point').forEach(el => el.classList.remove('active'));
+                        c.classList.add('active');
+                        label.textContent = pt.label;
+                        img.src = pt.imgSrc;
+                        img.alt = pt.label;
+                        img.style.display = 'block';
+                        placeholder.style.display = 'none';
+                    }
+
+                    c.addEventListener('mouseenter', activate);
+                    c.addEventListener('click', activate);
+                    svg.appendChild(c);
+                });
+
+                // Add variance explained note
+                if (manifest.pcaVarianceExplained) {
+                    const ve = manifest.pcaVarianceExplained;
+                    const note = document.createElement('div');
+                    note.style.cssText = 'grid-column: 1 / span 2; grid-row: 3; font-size:11px;color:#aaa;margin-top:6px;text-align:center;font-family:IBM Plex Mono,monospace;';
+                    note.textContent = `Variance explained: PC1 ${(ve[0]*100).toFixed(1)}%, PC2 ${(ve[1]*100).toFixed(1)}%`;
+                    document.querySelector('.pca-plot-wrap').appendChild(note);
+                }
+            }
+
+            fetch('../assets/pca-samples/points.json')
+                .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+                .then(render)
+                .catch(() => {
+                    // Fallback: embed data inline so the page works from file:// too
+                    const base = '../assets/pca-samples/';
+                    render({
+                        pcaVarianceExplained: [0.596, 0.336],
+                        cloud: [],
+                        points: [
+                            { id:1, pcaNormX:-0.419, pcaNormY: 0.177, label:'Cluster 1', imgSrc: base+'point-1.png' },
+                            { id:2, pcaNormX:-0.069, pcaNormY:-0.498, label:'Cluster 2', imgSrc: base+'point-2.png' },
+                            { id:3, pcaNormX: 0.040, pcaNormY: 0.342, label:'Cluster 3', imgSrc: base+'point-3.png' },
+                            { id:4, pcaNormX: 0.290, pcaNormY:-0.161, label:'Cluster 4', imgSrc: base+'point-4.png' },
+                            { id:5, pcaNormX: 0.552, pcaNormY: 0.467, label:'Cluster 5', imgSrc: base+'point-5.png' },
+                            { id:6, pcaNormX: 0.681, pcaNormY:-0.298, label:'Cluster 6', imgSrc: base+'point-6.png' },
+                        ]
+                    });
+                });
+        })();
+    </script>
+</body>
+</html>

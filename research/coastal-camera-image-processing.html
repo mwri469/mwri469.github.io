@@ -34,7 +34,7 @@
                 <span>Computer Vision • Coastal Engineering • Image Processing</span>
             </div>
             <div class="research-abstract">
-                Development of Python-based image processing tools for Auckland Council's nine-camera coastal monitoring network. The system transforms oblique time-lapse imagery into geo-referenced orthographic plan-view products using the pinhole camera model, robust homography estimation for frame stabilisation, and backward-warped rectification onto surveyed ground control. Temporal pixel instruments extracted from rectified imagery enable quantitative measurement of beach morphology change.
+                Auckland Council runs nine time-lapse cameras along its coast, each photographing the beach roughly every hour. The problem: the photos are taken at a steep angle, so you can't measure a beach directly from them. This project builds Python tools that turn those tilted snapshots into real measurements — holding each frame steady against camera wobble, flattening the oblique view into a true overhead map, and tracking where the waterline sits over months and years to show whether a beach is eroding or rebuilding. The toolkit is organised around three jobs: stabilise, map, and measure.
             </div>
 
             <div class="media-asset paper-fig">
@@ -46,11 +46,12 @@
             <div class="content-section">
                 <h3>Background</h3>
                 <p>Auckland Council operates nine Obscape time-lapse cameras along the east coast from Te Arai to Waiheke Island, capturing hourly imagery transmitted via GSM. The existing image-processing ecosystem (MATLAB-based Argus tools and the CoastSnap citizen-science platform) presented barriers to operational use: licensing costs, complexity, and unsuitability for fixed-camera networks.</p>
-                <p>This project delivers standalone Python tools that exploit the fixed geometry of the Obscape installations. Because the cameras do not move between frames, the intrinsic and extrinsic calibration can be solved once from surveyed ground control points and applied to all subsequent imagery without re-estimation.</p>
+                <p>This project delivers standalone Python tools that exploit the fixed geometry of the Obscape installations. Because the cameras rarely move, a calibration solved from surveyed ground control points can be reused across thousands of frames — and when a camera is bumped or repositioned, a fresh calibration is recorded and applied from that point on (see the calibration registry below).</p>
             </div>
 
             <div class="content-section">
                 <h3>The Pinhole Camera Model</h3>
+                <p>Every camera turns a 3D world into a flat picture by drawing a straight line from each real-world point, through a single pinhole, onto the sensor. Capture that geometry in a matrix and you can predict exactly where any point on the beach lands in the photo — and, working backwards, where a pixel came from.</p>
                 <p>The projection of a 3D world point $\mathbf{X} = [X, Y, Z, 1]^T$ onto a 2D image point $\mathbf{x} = [u, v, 1]^T$ is modelled by the $3 \times 4$ projection matrix:</p>
                 <p>$$\mathbf{x} = P\,\mathbf{X} = K\,[R \mid \mathbf{t}]\,\mathbf{X}$$</p>
                 <p>where $K$ is the $3 \times 3$ intrinsic matrix encoding focal length and principal point:</p>
@@ -60,7 +61,7 @@
 
             <div class="content-section">
                 <h3>Lens Distortion</h3>
-                <p>Real lenses deviate from ideal pinhole projection. The Caltech distortion model corrects for radial and tangential aberrations in normalised camera coordinates $(x_n, y_n)$:</p>
+                <p>Real lenses aren't perfect pinholes: straight lines bow near the edges of the frame, so a pixel's true direction has to be corrected before any measurement is trustworthy. The Caltech distortion model captures this as radial and tangential aberrations in normalised camera coordinates $(x_n, y_n)$:</p>
                 <p>$$f_r = 1 + d_1 r^2 + d_2 r^4 + d_3 r^6$$</p>
                 <p>where $r^2 = x_n^2 + y_n^2$. Tangential components model decentring:</p>
                 <p>$$\Delta x = 2t_1 x_n y_n + t_2(r^2 + 2x_n^2)$$</p>
@@ -70,7 +71,7 @@
 
             <div class="content-section">
                 <h3>Image Stabilisation</h3>
-                <p>Despite being fixed installations, cameras experience small perturbations from wind, thermal expansion, and maintenance. Frame-to-frame alignment uses a robust homography pipeline:</p>
+                <p>Even bolted-down cameras twitch — wind buffets the housing, metal expands in the sun, technicians nudge it during maintenance. A few pixels of wander would masquerade as beach change, so every frame is snapped back into alignment with a reference using a robust homography (a flexible 2D warp):</p>
                 <p>$$\mathbf{x}' = H\,\mathbf{x}$$</p>
                 <p>where $H$ is a $3 \times 3$ projective transformation estimated from matched feature correspondences. The pipeline extracts SIFT keypoints under CLAHE equalisation, matches via FLANN KD-trees with Lowe's ratio test ($\tau = 0.65$), and estimates $H$ using MAGSAC++ with 10,000 iterations at 99.9% confidence.</p>
                 <p>Quality gating rejects frames with fewer than 15 inliers or condition number $\sigma_{\max}/\sigma_{\min} > 10^6$. Failed frames are interpolated from temporal neighbors to maintain continuity.</p>
@@ -138,7 +139,7 @@
         <h3>Oblique-to-Plan Rectification</h3>
 
         <div class="paper-body">
-            <p>The core value of the processing pipeline is transforming oblique camera views into metrically consistent plan-view imagery. Rather than computing a direct homography between image and ground (which assumes a planar scene), the system uses the full perspective projection model with a known ground elevation surface.</p>
+            <p>The core value of the pipeline is turning a tilted, foreshortened photo into a true top-down map — rebuilding the beach as if it had been photographed straight down from above. Rather than computing a direct homography between image and ground (which would assume a perfectly flat scene), the system projects through the full calibrated camera model onto a known ground-elevation surface.</p>
         </div>
 
         <div class="paper-body">
@@ -184,6 +185,71 @@
 
         <div class="paper-body">
             <p>The time stack above is sampled from the stabilised oblique sequence at Takapuna. Fixed features remain vertically coherent, confirming sub-pixel alignment across frames. The dynamic shoreline signal (the migrating bright-dark boundary) reflects real tidal excursion rather than camera jitter — demonstrating that the homography stabilisation preserves genuine coastal change while removing instrumental noise.</p>
+        </div>
+
+        <h3>Keeping Calibration Honest Over Time</h3>
+
+        <div class="paper-body">
+            <p>Long-term monitoring has a subtle catch: cameras occasionally move. A storm reseats a housing, or a technician bumps it during maintenance — and from that moment an old calibration silently mismaps every pixel. Rather than assume one fixed calibration forever, each camera keeps a <em>calibration registry</em>: a timestamped, immutable list of calibrations, each valid from a given date. Any photo is matched to the calibration that was in force when it was taken, so measurements stay comparable across a camera move. The calibration itself follows the CIRN photogrammetric workflow (Bruder &amp; Brodie, 2020), solving the camera pose from surveyed ground control points.</p>
+        </div>
+
+        <div class="paper-body">
+            <p>The rectified products shown above — timex composites and pixel time-stacks — are being re-plumbed to draw their calibration per frame from this registry, so that even a multi-year record assembled across camera moves stays geometrically consistent.</p>
+        </div>
+
+        <h3>Measuring the Beach: Wet-Edge Transects</h3>
+
+        <div class="paper-body">
+            <p>Rectified imagery is the means, not the end — the point is to measure whether a beach is gaining or losing sand. The instrument for this is a fixed <em>transect</em>: a single cross-shore line drawn once from a landward benchmark (A) down to the sea (B). Every qualifying photo is then reduced to one number — how far along that line the waterline sits.</p>
+        </div>
+
+        <div class="paper-body">
+            <p>The trick is comparing like with like. The waterline naturally marches up and down the beach with the tide, so its raw position tells you nothing on its own. Each measurement is therefore paired with the tide height at that instant (from Oceanum's met-ocean model), and only frames captured in calm conditions are kept — wind under 5 knots and significant wave height under 0.3 m — so that wave run-up and swash don't corrupt the reading. Detection runs along the transect, locating the wet/dry boundary from a red-minus-blue intensity profile.</p>
+        </div>
+
+        <div class="paper-body">
+            <p>Plotting waterline position (its <em>chainage</em> along the transect) against tide height turns a pile of photos into a beach-change signal. If the same tide now reaches a point further landward than it did months earlier, the beach has lost sand; further seaward, it has gained. The diagram below shows the idea:</p>
+        </div>
+
+        <div style="max-width:750px; margin: 20px auto 40px auto;">
+            <svg viewBox="0 0 750 330" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:'IBM Plex Mono',monospace;">
+                <!-- title -->
+                <text x="375" y="26" text-anchor="middle" font-size="12" font-weight="600" fill="#1a1a1a">Same tide level, different waterline = beach change</text>
+                <!-- axes -->
+                <line x1="90" y1="50" x2="90" y2="280" stroke="#1a1a1a" stroke-width="1.5"/>
+                <line x1="90" y1="280" x2="690" y2="280" stroke="#1a1a1a" stroke-width="1.5"/>
+                <text x="58" y="170" text-anchor="middle" font-size="10" fill="#666" transform="rotate(-90 58 170)">elevation</text>
+                <text x="390" y="320" text-anchor="middle" font-size="10" fill="#666">chainage along transect</text>
+                <text x="120" y="296" font-size="9" fill="#666">landward (A)</text>
+                <text x="660" y="296" text-anchor="end" font-size="9" fill="#666">seaward (B) →</text>
+                <!-- beach profile A (earlier) -->
+                <line x1="120" y1="70" x2="660" y2="250" stroke="#B05730" stroke-width="2"/>
+                <!-- beach profile B (later, eroded) -->
+                <line x1="120" y1="100" x2="620" y2="250" stroke="#1a1a1a" stroke-width="1.5" stroke-dasharray="6 4"/>
+                <!-- tide line -->
+                <line x1="90" y1="190" x2="690" y2="190" stroke="#3a6ea5" stroke-width="1.5" stroke-dasharray="2 3"/>
+                <text x="684" y="184" text-anchor="end" font-size="9" fill="#3a6ea5">tide level (Oceanum)</text>
+                <!-- crossing drop-lines -->
+                <line x1="480" y1="190" x2="480" y2="280" stroke="#B05730" stroke-width="0.8" stroke-dasharray="3 3"/>
+                <line x1="420" y1="190" x2="420" y2="280" stroke="#1a1a1a" stroke-width="0.8" stroke-dasharray="3 3"/>
+                <!-- crossing markers -->
+                <circle cx="480" cy="190" r="5" fill="#B05730"/>
+                <circle cx="420" cy="190" r="5" fill="#faf9f4" stroke="#1a1a1a" stroke-width="1.5"/>
+                <!-- delta bracket -->
+                <line x1="420" y1="266" x2="480" y2="266" stroke="#666" stroke-width="1"/>
+                <line x1="420" y1="262" x2="420" y2="270" stroke="#666" stroke-width="1"/>
+                <line x1="480" y1="262" x2="480" y2="270" stroke="#666" stroke-width="1"/>
+                <text x="450" y="259" text-anchor="middle" font-size="9" fill="#666">Δ shoreline</text>
+                <!-- legend -->
+                <line x1="496" y1="70" x2="520" y2="70" stroke="#B05730" stroke-width="2"/>
+                <text x="526" y="74" font-size="10" fill="#1a1a1a">Period A</text>
+                <line x1="496" y1="90" x2="520" y2="90" stroke="#1a1a1a" stroke-width="1.5" stroke-dasharray="6 4"/>
+                <text x="526" y="94" font-size="10" fill="#1a1a1a">Period B (later)</text>
+            </svg>
+        </div>
+
+        <div class="paper-body">
+            <p>Each passing measurement — capture time, tide height, chainage, and the transect version it was measured against — is appended to a running record for that camera. Comparing these clouds of points across time windows, tide band by tide band, is what ultimately reveals seasonal erosion and recovery at each site.</p>
         </div>
 
     </main>

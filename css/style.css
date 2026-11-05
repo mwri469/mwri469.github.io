@@ -175,6 +175,15 @@ nav a.active {
     max-width: none;
 }
 
+/* Section headers directly in the page flow (not the at-a-glance box grid, not nested widgets) */
+.research-detail-page > h3 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-top: 48px;
+    margin-bottom: 16px;
+}
+
 .research-detail-header {
     margin-bottom: 40px;
     padding-bottom: 30px;
