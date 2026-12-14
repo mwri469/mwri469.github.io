@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living room planner</title>
+<style>
+:root{--bg:#efe9df;--ink:#2a2420;--muted:#7b6f64;--card:#fffdf9;--line:#e4dacb;--acc:#a9502c;--ok:#3f7a4c;--warn:#b07a17;--bad:#b0392a;--chip:#f5efe5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:700;margin:0}
+a{color:var(--acc)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 430px;height:100vh}
+@media (max-width:980px){.app{grid-template-columns:1fr;height:auto}.stage{height:72vh}.panel{border-left:0}}
+.stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 35%,#fbf8f3 0%,#e9e1d4 70%,#ddd2c1 100%)}
+.stage.eve{background:radial-gradient(120% 90% at 50% 35%,#2b2f45 0%,#191c2b 70%,#11131d 100%)}
+#view{position:absolute;inset:0}
+#view canvas{display:block}
+.bar{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.bar>*{pointer-events:auto}
+.btn{font:inherit;font-size:13px;color:var(--ink);background:rgba(255,253,249,.92);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.btn:hover{border-color:#cdbfa9}
+.btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sep{flex:1}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);background:rgba(255,253,249,.8);padding:4px 8px;border-radius:6px}
+.eve .hint{background:rgba(20,22,34,.7);color:#b9b3c9}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;transform:translate(-50%,-140%);white-space:nowrap;display:none;z-index:5}
+.dim{font:600 11px/1 "Avenir Next",system-ui,sans-serif;color:#fff;background:#2a2420;padding:3px 6px;border-radius:4px;white-space:nowrap}
+.dim.warn{background:var(--warn)}.dim.bad{background:var(--bad)}.dim.soft{background:rgba(42,36,32,.55)}
+.panel{overflow:auto;background:var(--card);border-left:1px solid var(--line);padding:18px 18px 60px}
+.panel h1{font-size:24px}
+.sub{color:var(--muted);margin:2px 0 12px}
+.looks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.looks .btn{background:var(--chip)}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px;background:#fff}
+.box h3{font-size:15px;margin-bottom:6px}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:flex;gap:8px;padding:3px 0;font-size:13px}
+.checks li b{flex:none;width:18px;text-align:center}
+.ok b{color:var(--ok)}.warn b{color:var(--warn)}.bad b{color:var(--bad)}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff;transition:box-shadow .3s,border-color .3s}
+.card.flash{border-color:var(--acc);box-shadow:0 0 0 3px rgba(169,80,44,.18)}
+.card header{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+.card h3{font-size:16px}
+.badge{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.badge.now{background:var(--acc);color:#fff}
+select,input[type=number]{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);margin:6px 0}
+.sizes{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}
+.sizes label{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer}
+.sizes input{margin:0 4px 0 0}
+.info{font-size:13px}
+.info .why{margin:2px 0 6px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:12px;margin-bottom:4px}
+.meta strong{color:var(--ink)}
+.src{font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:1px 5px;border-radius:4px;background:#eef3ec;color:var(--ok)}
+.src.est{background:#fbf1dc;color:var(--warn)}
+.src.list{background:#eef0f6;color:#4d5a85}
+.where{margin:4px 0 0;padding-left:16px}
+.where li{margin:1px 0}
+.chk{color:var(--muted);font-size:12px;margin-top:4px}
+details summary{cursor:pointer;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.grid2 label{font-size:12px;color:var(--muted)}
+.grid2 input,.grid2 select{margin:2px 0 0}
+.small{font-size:12px;color:var(--muted)}
+.total{font-size:15px}
+.plan li{margin:3px 0}
+#err{display:none;position:absolute;inset:0;padding:40px;background:#fff8;font-size:15px}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <div id="view"></div>
+    <div class="bar">
+      <button class="btn" id="rotL" title="Rotate (Q)">⟲ Rotate</button>
+      <button class="btn" id="rotR" title="Rotate (E)">Rotate ⟳</button>
+      <button class="btn" id="planBtn" aria-pressed="false">Plan view</button>
+      <button class="btn" id="dimBtn" aria-pressed="false">Measurements</button>
+      <button class="btn" id="eveBtn" aria-pressed="false">Evening</button>
+      <span class="sep"></span>
+      <button class="btn" id="bareBtn" aria-pressed="false" title="Hide everything you haven't bought yet">Before / after</button>
+    </div>
+    <div id="tip"></div>
+    <div class="hint">Drag to orbit · scroll to zoom · click an object to jump to its options</div>
+    <div id="err">Couldn't load the 3D engine (three.js from cdn.jsdelivr.net). Check your internet connection and reload.</div>
+  </div>
+  <aside class="panel" id="panel">
+    <h1>Living room planner</h1>
+    <p class="sub">New-build townhouse · eclectic / modern vintage · prices in NZD</p>
+    <div class="looks" id="looks"></div>
+    <div class="box"><h3>Fit check</h3><ul class="checks" id="checks"></ul></div>
+    <div id="cards"></div>
+    <div class="box" id="budget"></div>
+    <div class="box">
+      <details id="measure">
+        <summary>Room measurements (estimated — please tape-measure)</summary>
+        <p class="small">No room measurements were available, so these come from calibrating the listing photo against the slider (2500 × 2050 mm). Treat them as ±10%. Measure the four starred values and everything re-plans.</p>
+        <div class="grid2" id="dimsForm"></div>
+        <p class="small">Fixed: slider 2500 × 2050 on the back wall; heat pump and tall narrow window on the couch wall; doorway on the TV wall about 2.45 m from the back wall; 2.4 m ceiling. Dining continues beyond the living zone (shown faded, not measured).</p>
+        <button class="btn" id="resetDims">Reset to photo estimate</button>
+      </details>
+    </div>
+    <p class="small">Prices checked 14 Dec 2026. <span class="src">verified</span> = loaded the product page or a live index of it. <span class="src list">listings</span> = ranges seen in recent Trade Me listings. <span class="src est">estimate</span> = my estimate, no live price found. Sale prices change — re-check before buying.</p>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* ================================================================
+   CATALOGUE — real products found 14 Dec 2026
+   ================================================================ */
+const TM=q=>`https://www.trademe.co.nz/a/marketplace/search?search_string=${encodeURIComponent(q)}`;
+const CATS=[
+{key:'rug',label:'Rug',now:true,phase:1,note:'The one confirmed purchase (~$600).',options:[
+ {id:'terra',name:'Ascot Grunge Terra — Furniture World',src:'v',price:[439,439],sizes:{'200x290':439,'160x230':279},
+  why:'Distressed terracotta with a faded vintage medallion. The single best colour bridge between stone grey and light oak, and the cheapest way to get the "worn Persian" look new.',
+  where:[['Furniture World (NZ-wide delivery)','https://furnitureworld.co.nz/products/ascot-grunge-terra-rug']],
+  check:'Shown as 50% off ($878 "was"). Material isn’t stated — ask, and add an underlay (IKEA STOPP FILT 190×280, $29.99).',model:{t:'grunge'}},
+ {id:'arc',name:'Archer Arc Rug, Rust — Harvey Norman',src:'v',price:[560,560],sizes:{'200x290':560},
+  why:'Rust and cream 1970s arches — the most "modern vintage" graphic of the lot. Bold enough to carry a white room on its own.',
+  where:[['Harvey Norman','https://www.harveynorman.co.nz/furniture/home-decor/rugs/archer-arc-rug-200-x-290cm-rust.html']],
+  check:'Machine-woven polypropylene: tough and easy to clean, but less soft than wool.',model:{t:'arcs'}},
+ {id:'eld',name:'ELDFÅRKE flatweave, brown — IKEA',src:'v',price:[399,399],sizes:{'200x300':399},
+  why:'Tapestry-style floral flatweave in brown, rust and cream. Reads like an old kilim from across the room, and it’s low enough for the slider to glide over.',
+  where:[['IKEA NZ (Sylvia Park or delivered)','https://www.ikea.com/nz/en/p/eldfarke-rug-flatwoven-brown-60635956/']],
+  check:'Mostly jute: lovely texture, but it sheds a bit at first and dislikes water.',model:{t:'tapestry'}},
+ {id:'persian',name:'Genuine vintage Persian / Afghan — Trade Me',src:'l',price:[250,900],sizes:{'150x200':600,'200x300':1000},
+  why:'Real hand-knotted wool in madder red and navy. Nothing new matches the depth of colour. At ~$600, a 150×200 is realistic; a true 200×300 is usually $1,000+.',
+  where:[['Trade Me: hand knotted Persian rug',TM('hand knotted persian rug')],['Trade Me: Afghan wool rug',TM('afghan rug hand knotted wool')],['Trade Me: Baluchi rug',TM('baluchi rug')]],
+  check:'Look for knots on the back, wool not viscose, no dye bleed (damp white cloth), no moth damage or pet smell. Budget ~$100 for a wash.',model:{t:'persian'}},
+ {id:'layer',name:'Layered: LOHALS jute + small vintage rug on top',src:'v',price:[549,599],sizes:{'200x300':580},
+  why:'The designer trick for a small budget: an IKEA LOHALS jute base ($299, 200×300) sized properly for the 4-seater, with a ~$250–300 vintage piece (Trade Me) layered under the coffee table. Proper scale and real vintage, for under $600.',
+  where:[['IKEA LOHALS 200×300','https://www.ikea.com/nz/en/p/lohals-rug-flatwoven-natural-80277396/'],['Trade Me: small Persian rug',TM('persian rug 150')]],
+  check:'Keep the top rug at least 30 cm smaller than the jute all round.',model:{t:'layer'}},
+]},
+{key:'coffee',label:'Coffee table',phase:4,options:[
+ {id:'amara',name:'Amara oval, walnut — Mocka',src:'v',price:[549.99,549.99],dims:'1200 × 600 × 450',
+  why:'Oval walnut top on a fluted base. The rounded form softens the room’s hard lines and the walnut picks up the rug’s warm tones.',
+  where:[['Mocka','https://www.mocka.co.nz/products/amara-coffee-table-walnut']],check:'Walnut-look MDF, not solid timber. Lift-top: handy for eating in front of the TV.',model:{t:'amara',L:1.2,D:.6,H:.45}},
+ {id:'teak',name:'Vintage teak, Parker-style — Trade Me',src:'l',price:[400,1450],dims:'~1250 × 490 × 450',
+  why:'Real 1960s teak with tapered legs and a rattan or slatted under-shelf — the anchor piece of a modern-vintage room. NZ and Danish mid-century pieces turn up regularly.',
+  where:[['Trade Me: Parker teak coffee table',TM('parker teak coffee table')],['Trade Me: retro teak coffee table',TM('retro teak coffee table')]],
+  check:'Water rings, heat marks, wobbly or re-glued legs. Keep ≤1250 long.',model:{t:'teak',L:1.25,D:.5,H:.45}},
+ {id:'stock',name:'STOCKHOLM 2025 round, oak — IKEA',src:'v',price:[359,399],dims:'Ø900 × 380',
+  why:'Chunky round oak table. Round means no corners to bark your shins on in the 2 m gap, and it’s easier to walk around.',
+  where:[['IKEA NZ','https://www.ikea.com/nz/en/p/stockholm-2025-coffee-table-oak-veneer-dark-brown-30586556/']],check:'$359 is a time-limited 10% off.',model:{t:'round',L:.9,D:.9,H:.38}},
+]},
+{key:'lamp',label:'Floor lamp',phase:2,note:'Biggest mood change per dollar — a white room needs warm low light at night.',options:[
+ {id:'oken',name:'ÖKENSAND pleated tripod — IKEA',src:'v',price:[89.99,89.99],dims:'pleated shade, beech legs',
+  why:'Pleated shade on beech tripod legs: soft, cosy and a little retro. It glows rather than spotlights.',
+  where:[['IKEA NZ','https://www.ikea.com/nz/en/p/oekensand-floor-lamp-beech-white-80541527/']],check:'Use a warm 2700K bulb.',model:{t:'pleat'}},
+ {id:'brass',name:'Brass lamp, cream linen shade — The Warehouse',src:'v',price:[95,95],dims:'350 × 350 × 1575',
+  why:'Slim brass stem with a linen drum. Brass is the easiest metal to add warmth with, and it fits beside the couch end.',
+  where:[['The Warehouse','https://www.thewarehouse.co.nz/p/adjustable-brass-floor-lamp-with-cream-linen-shade/M37009423.html']],check:'Price from a November listing; bulb not included.',model:{t:'drum'}},
+ {id:'strand',name:'STRANDAD rice-paper lantern — IKEA',src:'v',price:[19.99,19.99],dims:'paper lantern floor lamp',
+  why:'Noguchi-style paper lantern for $20. Gives the most diffuse, warm glow and a lot of character for the money.',
+  where:[['IKEA NZ','https://www.ikea.com/nz/en/p/strandad-floor-lamp-white-black-80594832/']],check:'Paper — keep it away from the heat pump draught.',model:{t:'lantern'}},
+ {id:'pymble',name:'PYMBLE arc, antique brass — Freedom',src:'v',price:[510,510],dims:'1550 × 580 × 1860',
+  why:'Marble-based arc that reaches over the couch end — a proper reading light without a side table lamp.',
+  where:[['Freedom','https://www.freedomfurniture.co.nz/product/24877749']],check:'Big for this room (1.55 m reach). Sale price; was $729.',model:{t:'arc'}},
+]},
+{key:'side',label:'Side table',phase:3,options:[
+ {id:'trav',name:'Travertine-look hex side table — Kmart',src:'v',price:[55,55],dims:'400 × 350 × 480',
+  why:'Travertine look for $55. The warm stone tone ties to the rug and floor.',
+  where:[['Kmart NZ','https://www.kmart.co.nz/product/travertine-side-table-43666096/']],check:'MDF with a stone-look finish; 5 kg load.',model:{t:'hex',H:.48}},
+ {id:'piper',name:'PIPER Ø45 round, walnut stain — Freedom',src:'v',price:[89,129],dims:'Ø450',
+  why:'Simple dark timber round that echoes a teak or walnut coffee table.',
+  where:[['Freedom','https://www.freedomfurniture.co.nz/product/24724210']],check:'Height unverified (shown here at 500).',model:{t:'pedestal',H:.5}},
+ {id:'ugg',name:'UGGLERUM side table, brown — IKEA',src:'v',price:[99.99,99.99],dims:'460 × 400 × 670',
+  why:'Mid-century walnut-stained piece with a shelf for books or a record stack.',
+  where:[['IKEA NZ','https://www.ikea.com/nz/en/p/ugglerum-side-table-brown-20627982/']],check:'670 tall: sits just above the couch arm.',model:{t:'ugg',H:.67}},
+]},
+{key:'media',label:'TV unit',phase:5,note:'The TV is fixed. This is the long piece under it.',options:[
+ {id:'noosa',name:'Noosa rattan unit, walnut — Mocka',src:'v',price:[329.99,349.99],dims:'1600 × 400 × 450',
+  why:'Rattan doors and walnut frame: vintage texture at a flat-pack price. Exactly the right length for the TV wall.',
+  where:[['Mocka (walnut)','https://www.mocka.co.nz/products/noosa-rattan-entertainment-unit-walnut'],['Mocka (natural)','https://www.mocka.co.nz/products/noosa-rattan-entertainment-unit-natural']],check:'Also comes in natural ($349.99).',model:{t:'cane',L:1.6,D:.4,H:.45}},
+ {id:'vteak',name:'Vintage teak lowline sideboard — Trade Me',src:'e',price:[350,1550],dims:'aim ≤1600 × 450 × 650',
+  why:'The real thing: a low 1960s teak sideboard. It adds the most character in the room and holds the eye away from the old TV.',
+  where:[['Trade Me: teak sideboard low',TM('teak sideboard low')],['Trade Me: retro teak TV unit',TM('retro teak tv unit')]],check:'Dealer pieces are $1,000+; private sellers vary. Depth ≤450 and ≤650 high so the TV can sit above.',model:{t:'teakboard',L:1.55,D:.44,H:.6}},
+ {id:'besta',name:'BESTÅ with doors, walnut effect — IKEA',src:'v',price:[350,350],dims:'1200 × 420 × 480',
+  why:'Clean, quiet walnut-effect bench. Lets the rug and art do the talking.',
+  where:[['IKEA NZ','https://www.ikea.com/nz/en/cat/tv-media-furniture-10475/']],check:'Price from a November listing. A shorter 1200 suits the 46" TV.',model:{t:'besta',L:1.2,D:.42,H:.48}},
+]},
+{key:'art',label:'Above the couch',phase:6,note:'The heat pump sits above the couch, so art must be ≤ ~900 mm tall.',options:[
+ {id:'rail',name:'Trio of NZ Railways tourism prints',src:'v',price:[250,600],dims:'3 × A2 framed ≈ 1650 × 680',
+  why:'Art-deco NZ travel posters (Milford, Rotorua, Mt Cook, etc.) are the most NZ-specific vintage you can hang. Three in a row spans the 2.7 m couch without crowding the heat pump.',
+  where:[['The Fantail House (A4 $35 – A1 $125)','https://www.thefantailhouse.co.nz/products/vintage-prints-new-zealand-tourism'],['Fishmob (A3 $49, framed A2 to $392)','https://fishmob.co.nz/collections/vintage-art-prints']],check:'Cheapest route: unframed A2 prints plus oak frames.',model:{t:'posters'}},
+ {id:'papa',name:'One large Te Papa poster print (landscape)',src:'e',price:[150,350],dims:'≈ 1000 × 580',
+  why:'Te Papa holds 1930s NZ Railways originals (e.g. "Christchurch" GH015812, 1006×582) — already landscape-shaped for under a heat pump. Order the image, then print and frame locally.',
+  where:[['Te Papa: Christchurch poster','https://collections.tepapa.govt.nz/object/212473'],['How to buy/licence','https://www.tepapa.govt.nz/about/media-sales-and-licensing/license-images']],check:'Check each image’s rights statement before ordering. Price is my estimate for print plus frame.',model:{t:'papa'}},
+ {id:'oil',name:'Vintage NZ oil landscape + picture light',src:'l',price:[65,465],dims:'≈ 1150 × 750 framed',
+  why:'A gilt-framed op-shop landscape is quintessential eclectic. Add a brass picture light and it becomes the evening focal point.',
+  where:[['Trade Me: NZ oil painting landscape',TM('oil painting nz landscape')],['Trade Me: framed landscape',TM('framed landscape painting')]],check:'Framed height ≤900; check the wire and backing for mould.',model:{t:'oil'}},
+ {id:'crown',name:'Crown Lynn wall vases + plates cluster',src:'l',price:[100,300],dims:'≈ 1500 × 750 cluster',
+  why:'Crown Lynn and Temuka wall vases and plates hung as a cluster: cheap, collectable and very New Zealand.',
+  where:[['Trade Me: Crown Lynn wall vase',TM('crown lynn wall vase')],['Trade Me: Temuka pottery',TM('temuka pottery')]],check:'Wall vases ~$10–45 each. Use proper plate hangers.',model:{t:'plates'}},
+]},
+{key:'curtain',label:'Curtains',phase:3,note:'The biggest softener for a white box — and the slider is the largest surface in the room.',options:[
+ {id:'kmart',name:'Sicily S-fold sheer, natural — Kmart (×2)',src:'v',price:[72,72],dims:'2 × 240 × 250 cm',
+  why:'Floor-to-ceiling sheers on a ceiling track make the room feel taller and softer for very little money.',
+  where:[['Kmart NZ','https://www.kmart.co.nz/category/home-and-living/curtains-and-rods/']],check:'Needs an S-fold track (extra cost). Hem to suit the ceiling track.',model:{t:'sheer',c:'#efe6d6'}},
+ {id:'rylee',name:'Gummerson Rylee sheer S-fold, chalk — Spotlight (×2)',src:'v',price:[288,480],dims:'2 × 250 × 250 cm',
+  why:'Heavier, better-draping linen-look sheer. The upgrade if the Kmart ones look thin.',
+  where:[['Spotlight NZ','https://www.spotlightstores.com/en-nz/p/gummerson-rylee-sheer-s-fold-curtains/80690943']],check:'$144 each for VIP members, $240 standard.',model:{t:'sheer',c:'#f3eee6'}},
+ {id:'forest',name:'Sheer + forest green blockout (double)',src:'v',price:[166,166],dims:'sheers + 2 × 240 × 213',
+  why:'A bottle-green outer curtain adds a big block of deep colour against white — great with rust and brass — and helps at night.',
+  where:[['Kmart Sicily sheer + Monaco Forest','https://www.kmart.co.nz/category/home-and-living/curtains-and-rods/']],check:'Monaco is eyelet and 213 long: hang it from a rod just above the frame.',model:{t:'double',c:'#efe6d6',c2:'#3c5a43'}},
+]},
+{key:'plant',label:'Window corner',phase:3,note:'The 450 mm strip between the slider and the TV wall.',options:[
+ {id:'kentia',name:'Kentia palm, ~1.2 m — City Jungle',src:'v',price:[210,279],dims:'~1200–1500 tall',
+  why:'Soft, arching, low-light tolerant. The classic 1970s living-room palm.',
+  where:[['City Jungle','https://cityjungle.co.nz/products/kentia-palm-large-indoor-plant'],['The Interiors Barn (1.5 m)','https://theinteriorsbarn.co.nz/products/kentia-palm-potted-1-5m']],check:'Pot it in a vintage Crown Lynn planter (Trade Me, $60–99).',model:{t:'kentia',pot:'basket'}},
+ {id:'fig',name:'Fiddle leaf fig — Plant & Pot',src:'v',price:[52,219],dims:'130–150 cm (large)',
+  why:'Big sculptural leaves give a strong vertical, which this low, long room needs. Loves the bright slider light.',
+  where:[['Plant & Pot','https://plantandpot.nz/shop/fiddle-leaf-fig/'],['Kings Plant Barn (smaller, ~$52)','https://www.kings.co.nz/houseplant-month-2025']],check:'Hates draughts: keep it out of the heat pump airflow.',model:{t:'fig',pot:'terracotta'}},
+ {id:'bop',name:'Bird of paradise — start small',src:'v',price:[26,429],dims:'grows to 1.5 m+',
+  why:'Huge paddle leaves and a tropical, retro feel. Buy small ($26 at Bunnings) and let it grow, or go large potted ($429).',
+  where:[['Bunnings 3.3 L','https://www.bunnings.co.nz/products/garden/plants/palms-tropical/palms'],['Plant & Pot (large, potted)','https://plantandpot.nz/shop/giant-bird-of-paradise-in-andromeda/']],check:'The large Andromeda planter is 450 wide, which fills the whole corner.',model:{t:'bop',pot:'glazed'}},
+]},
+{key:'soft',label:'Cushions & throw',phase:2,options:[
+ {id:'rust',name:'Rust ribbed NZ wool throw + rust cushions',src:'v',price:[477,477],dims:'Foxtrot throw + 2 × KOO Connor 50×50',
+  why:'Rust on stone grey is the strongest single pairing for this couch. NZ lambswool makes it a lifetime piece.',
+  where:[['Foxtrot Home throw ($399)','https://foxtrothome.co.nz/products/rust-ribbed-wool-throw-blanket'],['Spotlight KOO Connor ($39 each)','https://www.spotlightstores.com/en-nz/p/koo-connor-cushion/80641062']],check:'Cushion price is a sale.',model:{t:'soft',throw:'#9a4a2a',c:['#a5532f','#d9c3a0','#a5532f','#6f7a46']}},
+ {id:'ochre',name:'Ochre NZ wool throw + rust cushions',src:'v',price:[265,265],dims:'blanket-stitch throw + 2 × KOO Maddie',
+  why:'Ochre and rust together: warm, sunny and very 1970s. Cheaper, and just as effective.',
+  where:[['Exquisite Wool Traders ($199)','https://exquisitewooltraders.co.nz/products/ochre-nz-wool-blanket-stitch-throw'],['Spotlight KOO Maddie ($33 each)','https://www.spotlightstores.com/en-nz/p/koo-maddie-cushion/80675553']],check:'Cushion price is a sale.',model:{t:'soft',throw:'#c08a2b',c:['#a5532f','#c08a2b','#efe5d2','#a5532f']}},
+ {id:'blanket',name:'Vintage NZ wool blanket (Onehunga / Mosgiel)',src:'e',price:[30,100],dims:'folded over the arm',
+  why:'Old NZ mill blankets — checks, satin edges, faded colours — are cheap, warm and full of story.',
+  where:[['Trade Me: vintage wool blanket',TM('vintage wool blanket onehunga')],['Trade Me: Mosgiel blanket',TM('mosgiel blanket')]],check:'Check for moth holes; wool wash before use.',model:{t:'soft',throw:'check',c:['#6f7a46','#e6d8bd','#8a4a3a']}},
+]},
+{key:'style',label:'Styling objects',phase:6,options:[
+ {id:'clynn',name:'Crown Lynn swan + vintage NZ pottery',src:'l',price:[100,250],dims:'on the TV unit and coffee table',
+  why:'A Crown Lynn swan (#154 small ~$50) plus a couple of Temuka or studio vases: small pieces, big personality, and very NZ.',
+  where:[['Trade Me: Crown Lynn swan',TM('crown lynn swan')],['Trade Me: Temuka vase',TM('temuka vase')]],check:'Check for chips to the beak and tail; #170 is the classic large swan.',model:{t:'pottery'}},
+ {id:'books',name:'Book stacks, brass candlesticks, trailing pothos',src:'e',price:[60,150],dims:'',
+  why:'Hardback stacks, a pair of brass candlesticks and a trailing plant: layered and lived-in, mostly from op shops.',
+  where:[['Trade Me: brass candlesticks',TM('brass candlesticks vintage')]],check:'',model:{t:'books'}},
+ {id:'vinyl',name:'Turntable + record stack',src:'e',price:[150,450],dims:'on the TV unit',
+  why:'A record player on the low unit makes the TV wall about more than the TV.',
+  where:[['Trade Me: turntable',TM('turntable')]],check:'Make sure the unit is ≥400 deep and level.',model:{t:'vinyl'}},
+]},
+];
+const LOOKS={
+ 'Terracotta & teak':{rug:'terra',coffee:'teak',lamp:'oken',side:'piper',media:'vteak',art:'rail',curtain:'kmart',plant:'kentia',soft:'rust',style:'clynn'},
+ '70s arches':{rug:'arc',coffee:'stock',lamp:'strand',side:'trav',media:'noosa',art:'crown',curtain:'forest',plant:'bop',soft:'ochre',style:'vinyl'},
+ 'Collected vintage':{rug:'persian',coffee:'amara',lamp:'brass',side:'ugg',media:'vteak',art:'oil',curtain:'rylee',plant:'fig',soft:'blanket',style:'books'},
+ 'Thrifty':{rug:'layer',coffee:'stock',lamp:'strand',side:'trav',media:'noosa',art:'papa',curtain:'kmart',plant:'bop',soft:'ochre',style:'books'},
+};
+
+/* ================================================================
+   ROOM (metres) — estimated from listing photo, calibrated on the slider
+   x: back wall, left wall = 0 → right wall = W
+   z: from back (window) wall toward dining
+   ================================================================ */
+const DIM0={W:3.35,D:3.5,couchL:2.7,couchD:.98,couchZ:.2,tv:46};
+const TVS={40:{w:.92,h:.54},46:{w:1.06,h:.62},50:{w:1.13,h:.66},55:{w:1.24,h:.72}};
+const RUGSZ={'160x230':[1.6,2.3],'150x200':[1.5,2],'200x290':[2,2.9],'200x300':[2,3]};
+const H=2.4;
+let dims={...DIM0};
+let sel={};CATS.forEach(c=>sel[c.key]=c.options[0].id);
+let rugSize='200x290';
+Object.assign(sel,LOOKS['Terracotta & teak']);
+
+/* ---------- helpers ---------- */
+function rng(s){let a=s>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const std=(color,r=.8,m=0,x={})=>new THREE.MeshStandardMaterial({color,roughness:r,metalness:m,...x});
+const UP=new THREE.Vector3(0,1,0);
+function mk(geo,m,cast=true){const o=new THREE.Mesh(geo,m);o.castShadow=cast;o.receiveShadow=true;return o}
+function put(g,o,x=0,y=0,z=0){o.position.set(x,y,z);g.add(o);return o}
+function box(g,w,h,d,x,y,z,m,r=0){const geo=r>0?new RoundedBoxGeometry(w,h,d,3,Math.min(r,w/2-1e-4,h/2-1e-4,d/2-1e-4)):new THREE.BoxGeometry(w,h,d);return put(g,mk(geo,m),x,y+h/2,z)}
+function bx(g,x0,y0,z0,x1,y1,z1,m){return box(g,x1-x0,y1-y0,z1-z0,(x0+x1)/2,y0,(z0+z1)/2,m)}
+function cyl(g,rt,rb,h,x,y,z,m,seg=40,open=false){return put(g,mk(new THREE.CylinderGeometry(rt,rb,h,seg,1,open),m),x,y+h/2,z)}
+function ell(g,w,d,h,x,y,z,m){const o=cyl(g,.5,.5,h,x,y,z,m,72);o.scale.set(w,1,d);return o}
+function rod(g,a,b,ra,rb,m,seg=12){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),L=d.length();const o=mk(new THREE.CylinderGeometry(rb,ra,L,seg),m);o.position.copy(A).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(UP,d.normalize());g.add(o);return o}
+function lathe(g,pts,x,y,z,m,seg=48){return put(g,mk(new THREE.LatheGeometry(pts.map(([r,h])=>new THREE.Vector2(r,h)),seg),m),x,y,z)}
+function tube(g,pts,r,m,seg=64){const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));g.add(mk(new THREE.TubeGeometry(c,seg,r,10,false),m));return c}
+function plane(g,w,h,m,x,y,z){return put(g,mk(new THREE.PlaneGeometry(w,h),m,false),x,y,z)}
+function shade(hex,k){const c=new THREE.Color(hex);c.multiplyScalar(k);return '#'+c.getHexString()}
+
+/* ---------- canvas textures ---------- */
+const TEX=new Map();
+function ctex(key,w,h,draw,{srgb=true,wrap=true}={}){let t=TEX.get(key);if(t)return t;const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;TEX.set(key,t);return t}
+function noise(x,w,h,a,R,n=4000,c='0,0,0'){for(let i=0;i<n;i++){x.fillStyle=`rgba(${c},${R()*a})`;x.fillRect(R()*w,R()*h,1+R()*2,1+R()*2)}}
+
+const floorTex=()=>ctex('floor',1024,1024,(x,w,h)=>{const R=rng(3),n=8,bw=w/n;
+ for(let i=0;i<n;i++){let y=-R()*h;while(y<h){const L=h*(.5+R()*.55),k=R()*16-8,b=[222+k,198+k,160+k*.9].map(v=>v|0);
+  const seg=(yy)=>{x.fillStyle=`rgb(${b})`;x.fillRect(i*bw,yy,bw,L);
+   for(let j=0;j<16;j++){const gx=i*bw+R()*bw;x.strokeStyle=`rgba(${120+R()*40|0},${85+R()*30|0},50,${.05+R()*.09})`;x.lineWidth=.6+R()*1.4;x.beginPath();x.moveTo(gx,yy);for(let t=0;t<=L;t+=20)x.lineTo(gx+Math.sin((t+j*40)/90)*3*R(),yy+t);x.stroke()}
+   x.fillStyle='rgba(110,75,40,.28)';x.fillRect(i*bw,yy,bw,1.5)};
+  seg(y);if(y+L>h)seg(y-h);y+=L}
+  x.fillStyle='rgba(100,70,40,.25)';x.fillRect(i*bw,0,1.5,h)}});
+const fadeTex=(f)=>ctex('fade'+f.toFixed(2),4,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#fff');g.addColorStop(f,'#fff');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,w,h)},{srgb:false,wrap:false});
+
+function woodTex(kind){const P={teak:['#a0622f','#7e4522','#b8743c'],walnut:['#6b4329','#4b2c1a','#83573a'],oak:['#c89f6d','#ad8455','#dcb98a'],beech:['#d8b98e','#c4a06f','#e6caa0']}[kind];
+ return ctex('wood-'+kind,512,512,(x,w,h)=>{const R=rng(kind.length*7);x.fillStyle=P[0];x.fillRect(0,0,w,h);
+  for(let i=0;i<220;i++){const y=R()*h;x.strokeStyle=(R()<.5?P[1]:P[2])+(R()<.5?'55':'99');x.lineWidth=.5+R()*3;x.beginPath();x.moveTo(0,y);for(let t=0;t<=w;t+=16)x.lineTo(t,y+Math.sin(t/70+i)*4*R());x.stroke()}
+  noise(x,w,h,.08,R)})}
+const wood=(kind,r=.55)=>std('#ffffff',r,0,{map:woodTex(kind)});
+
+const caneTex=()=>ctex('cane',256,256,(x,w,h)=>{x.fillStyle='#4a3524';x.fillRect(0,0,w,h);x.lineWidth=5;x.lineCap='round';
+ for(let a of[0,60,120]){x.save();x.translate(w/2,h/2);x.rotate(a*Math.PI/180);x.strokeStyle='#d8b984';for(let i=-30;i<=30;i++){x.beginPath();x.moveTo(-w,i*16);x.lineTo(w,i*16);x.stroke()}x.restore()}
+ x.fillStyle='#2b1e14';for(let i=0;i<w;i+=16)for(let j=0;j<h;j+=28){x.beginPath();x.arc(i+((j/28)%2?8:0),j,3.2,0,7);x.fill()}});
+const travTex=()=>ctex('trav',512,512,(x,w,h)=>{const R=rng(9);x.fillStyle='#e3d3b9';x.fillRect(0,0,w,h);
+ for(let i=0;i<70;i++){const y=R()*h;x.strokeStyle=`rgba(${170+R()*40|0},${145+R()*30|0},${110+R()*20|0},${.2+R()*.3})`;x.lineWidth=1+R()*5;x.beginPath();x.moveTo(0,y);for(let t=0;t<=w;t+=20)x.lineTo(t,y+Math.sin(t/120+i)*6);x.stroke()}
+ for(let i=0;i<260;i++){x.fillStyle=`rgba(150,120,85,${.25+R()*.35})`;x.beginPath();x.ellipse(R()*w,R()*h,1+R()*6,.6+R()*1.6,0,0,7);x.fill()}});
+
+/* ---------- rugs ---------- */
+function stepDiamond(x,cx,cy,n,s,c){x.fillStyle=c;for(let k=0;k<n;k++){const ww=(n-k)*2*s;x.fillRect(cx-ww/2,cy-k*s-s/2,ww,s);x.fillRect(cx-ww/2,cy+k*s-s/2,ww,s)}}
+function persianDraw(p,seed=11){return(x,w,h)=>{const R=rng(seed);
+ x.fillStyle=p.guard;x.fillRect(0,0,w,h);const o=w*.018;x.fillStyle=p.border;x.fillRect(o,o,w-2*o,h-2*o);
+ const b=w*.13;
+ for(let s=0;s<2;s++){const n=Math.round(h/(b*.9));for(let i=0;i<n;i++){const cy=(i+.5)*h/n;const cx=s?w-b/2-o/2:b/2+o/2;x.fillStyle=p.motif;x.beginPath();x.moveTo(cx,cy-b*.32);x.lineTo(cx+b*.28,cy);x.lineTo(cx,cy+b*.32);x.lineTo(cx-b*.28,cy);x.fill();x.fillStyle=p.accent;x.beginPath();x.arc(cx,cy,b*.1,0,7);x.fill()}}
+ for(let s=0;s<2;s++){const n=Math.round(w/(b*.9));for(let i=0;i<n;i++){const cx=(i+.5)*w/n;const cy=s?h-b/2-o/2:b/2+o/2;x.fillStyle=p.motif;x.beginPath();x.moveTo(cx,cy-b*.28);x.lineTo(cx+b*.3,cy);x.lineTo(cx,cy+b*.28);x.lineTo(cx-b*.3,cy);x.fill();x.fillStyle=p.accent;x.beginPath();x.arc(cx,cy,b*.09,0,7);x.fill()}}
+ x.fillStyle=p.accent;x.fillRect(b,b,w-2*b,h-2*b);const f=b+w*.012;x.fillStyle=p.field;x.fillRect(f,f,w-2*f,h-2*f);
+ for(let y=f;y<h-f;y+=6){x.fillStyle=`rgba(0,0,0,${R()*.05})`;x.fillRect(f,y,w-2*f,6)}
+ const st=w*.075;for(let yy=f+st/2;yy<h-f;yy+=st)for(let xx=f+st/2;xx<w-f;xx+=st){x.fillStyle=p.small;x.beginPath();x.moveTo(xx,yy-st*.22);x.lineTo(xx+st*.16,yy);x.lineTo(xx,yy+st*.22);x.lineTo(xx-st*.16,yy);x.fill()}
+ const cx=w/2,cy=h/2,mw=(w-2*f)*.36,mh=(h-2*f)*.28;
+ const lozenge=(sx,sy,c)=>{x.fillStyle=c;x.beginPath();for(let i=0;i<=32;i++){const a=i/32*Math.PI*2,r=1+.12*Math.cos(a*8);x.lineTo(cx+Math.cos(a)*sx*r,cy+Math.sin(a)*sy*r)}x.fill()};
+ lozenge(mw*1.08,mh*1.08,p.accent);lozenge(mw,mh,p.border);lozenge(mw*.62,mh*.62,p.guard);lozenge(mw*.36,mh*.36,p.field);lozenge(mw*.14,mh*.14,p.accent);
+ for(const s of[-1,1]){x.fillStyle=p.border;x.beginPath();x.moveTo(cx,cy+s*mh*1.5);x.lineTo(cx+mw*.16,cy+s*mh*1.2);x.lineTo(cx,cy+s*mh*1.05);x.lineTo(cx-mw*.16,cy+s*mh*1.2);x.fill()}
+ for(const [sx,sy] of [[f,f],[w-f,f],[f,h-f],[w-f,h-f]]){x.fillStyle=p.accent;x.beginPath();x.ellipse(sx,sy,w*.2,h*.13,0,0,7);x.fill();x.fillStyle=p.border;x.beginPath();x.ellipse(sx,sy,w*.18,h*.115,0,0,7);x.fill()}
+ x.fillStyle=p.guard;x.fillRect(0,0,w,o);x.fillRect(0,h-o,w,o);x.fillRect(0,0,o,h);x.fillRect(w-o,0,o,h);
+ noise(x,w,h,.1,R,9000,'255,240,220');noise(x,w,h,.12,R,6000);
+ if(p.wear){for(let i=0;i<p.wear;i++){const g=x.createRadialGradient(R()*w,R()*h,0,R()*w,R()*h,40+R()*120);g.addColorStop(0,'rgba(240,220,200,.35)');g.addColorStop(1,'rgba(240,220,200,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}
+  for(let i=0;i<900;i++){x.fillStyle=`rgba(245,230,210,${R()*.18})`;x.fillRect(R()*w,R()*h,4+R()*60,1+R()*2)}}}}
+const RUGDRAW={
+ persian:persianDraw({guard:'#e8dcc3',border:'#1f2c4a',accent:'#c89a4a',field:'#8f2f22',motif:'#a6402c',small:'rgba(30,40,70,.35)'}),
+ grunge:persianDraw({guard:'#e9d7c0',border:'#b0664a',accent:'#d9b08f',field:'#c47a57',motif:'#9a4e36',small:'rgba(120,60,40,.25)',wear:16},5),
+ arcs:(x,w,h)=>{const R=rng(4);x.fillStyle='#ead9be';x.fillRect(0,0,w,h);const cols=['#9c3f22','#c4693a','#d9a066','#ead9be'];
+  const cell=w/2;for(let j=0;j<Math.ceil(h/cell)+1;j++)for(let i=0;i<2;i++){const cx=i*cell+cell/2,cy=j*cell+cell*.85;for(let k=0;k<4;k++){x.fillStyle=cols[k];x.beginPath();x.arc(cx,cy,cell*.46*(1-k*.22),Math.PI,0);x.fill()}}
+  x.strokeStyle='#9c3f22';x.lineWidth=w*.03;x.strokeRect(w*.03,w*.03,w-w*.06,h-w*.06);noise(x,w,h,.1,R,8000)},
+ tapestry:(x,w,h)=>{const R=rng(8);x.fillStyle='#6d4a33';x.fillRect(0,0,w,h);x.fillStyle='#e0cfae';const b=w*.09;x.fillRect(b,b,w-2*b,h-2*b);x.fillStyle='#7a5238';x.fillRect(b*1.3,b*1.3,w-2.6*b,h-2.6*b);
+  const fl=(cx,cy,r,c1,c2)=>{for(let i=0;i<6;i++){const a=i/6*Math.PI*2;x.fillStyle=c1;x.beginPath();x.ellipse(cx+Math.cos(a)*r*.55,cy+Math.sin(a)*r*.55,r*.45,r*.25,a,0,7);x.fill()}x.fillStyle=c2;x.beginPath();x.arc(cx,cy,r*.3,0,7);x.fill()};
+  for(let i=0;i<70;i++){const cx=b*1.5+R()*(w-3*b),cy=b*1.5+R()*(h-3*b);x.strokeStyle='#5f6b3a';x.lineWidth=3;x.beginPath();x.moveTo(cx,cy);x.quadraticCurveTo(cx+30*(R()-.5),cy+40,cx+60*(R()-.5),cy+80);x.stroke();fl(cx,cy,10+R()*22,['#b4532e','#d39a56','#e8d7b6','#9a3b2a'][i%4],'#3a2a20')}
+  for(let i=0;i<20;i++)fl(b/2,(i+.5)*h/20,b*.35,'#d39a56','#3a2a20');for(let i=0;i<20;i++)fl(w-b/2,(i+.5)*h/20,b*.35,'#d39a56','#3a2a20');
+  for(let y=0;y<h;y+=3){x.fillStyle=`rgba(0,0,0,${R()*.06})`;x.fillRect(0,y,w,1)}noise(x,w,h,.12,R,6000,'255,240,210')},
+ jute:(x,w,h)=>{const R=rng(2);x.fillStyle='#c8a774';x.fillRect(0,0,w,h);for(let j=0;j<h;j+=8)for(let i=0;i<w;i+=8){const v=R()*30-15;x.fillStyle=`rgb(${190+v|0},${157+v|0},${104+v|0})`;((i+j)/8)%2?x.fillRect(i,j,8,3):x.fillRect(i,j,3,8)}
+  noise(x,w,h,.15,R,6000)},
+};
+function rugTex(t,a,b){return ctex(`rug-${t}-${a}x${b}`,Math.round(1024*b/a),1024,RUGDRAW[t])}
+const fringeTex=()=>ctex('fringe',256,32,(x,w,h)=>{x.clearRect(0,0,w,h);for(let i=0;i<w;i+=4){x.fillStyle='#efe4cf';x.fillRect(i,0,2,h-Math.random()*6)}},{wrap:true});
+
+/* ---------- posters / art ---------- */
+function posterDraw(v){return(x,w,h)=>{const P=[
+ {sky:['#f2b45a','#f7dfa6'],far:'#5d7f95',mid:'#2f5367',near:'#1f3a2c',water:'#3f7290',title:'MILFORD SOUND'},
+ {sky:['#e98a4f','#f5cf8f'],far:'#a2503a',mid:'#6d3427',near:'#2f2a1f',water:'#d98a58',title:'ROTORUA'},
+ {sky:['#8fc4d6','#e9f0e4'],far:'#f4f4ee',mid:'#6f8fa0',near:'#3f5a3c',water:'#5f93a6',title:'AORAKI · MT COOK'},
+ {sky:['#c9d9cf','#f1e6c7'],far:'#7c9a8a',mid:'#41634f',near:'#25382c',water:'#6a9aa5',title:'CHRISTCHURCH'}][v];
+ x.fillStyle='#f3ead8';x.fillRect(0,0,w,h);const m=w*.06,ih=h*.78;
+ const g=x.createLinearGradient(0,m,0,ih);g.addColorStop(0,P.sky[0]);g.addColorStop(1,P.sky[1]);x.fillStyle=g;x.fillRect(m,m,w-2*m,ih-m);
+ x.save();x.beginPath();x.rect(m,m,w-2*m,ih-m);x.clip();
+ x.fillStyle='rgba(255,255,255,.25)';for(let i=0;i<12;i++){x.beginPath();x.moveTo(w*.7,ih*.38);x.arc(w*.7,ih*.38,w,i*.26,i*.26+.12);x.fill()}
+ const peaks=(base,amp,c,n,seed)=>{const R=rng(seed);x.fillStyle=c;x.beginPath();x.moveTo(m,ih);let px=m;x.lineTo(m,base);while(px<w-m){px+=w/n*(0.6+R()*.8);x.lineTo(px-w/n*.3,base-amp*(.5+R()*.5));x.lineTo(px,base)}x.lineTo(w,ih);x.fill()};
+ peaks(ih*.55,ih*.35,P.far,4,v+1);if(v===2){x.fillStyle='#fff';peaks(ih*.48,ih*.25,'#ffffff',4,v+1)}
+ peaks(ih*.68,ih*.22,P.mid,5,v+7);x.fillStyle=P.water;x.fillRect(m,ih*.72,w-2*m,ih*.28);
+ x.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<10;i++)x.fillRect(m+i*w*.09,ih*.76+i%3*ih*.05,w*.05,2);
+ x.fillStyle=P.near;x.beginPath();x.moveTo(m,ih);x.lineTo(m,ih*.6);x.quadraticCurveTo(w*.25,ih*.7,w*.35,ih);x.fill();
+ x.strokeStyle=P.near;x.lineWidth=w*.012;for(let i=0;i<7;i++){x.beginPath();x.moveTo(m+w*.08,ih*.98);x.quadraticCurveTo(m+w*.02+i*w*.04,ih*.55,m+i*w*.05,ih*.42+i*ih*.02);x.stroke()}
+ x.restore();
+ x.fillStyle='#2a2420';x.font=`700 ${h*.06}px Futura,"Avenir Next Condensed","Arial Narrow",sans-serif`;x.textAlign='center';x.fillText('NEW ZEALAND',w/2,ih+h*.085);
+ x.fillStyle='#a5452a';x.font=`700 ${h*.042}px Futura,"Avenir Next Condensed","Arial Narrow",sans-serif`;x.fillText(P.title,w/2,ih+h*.15);
+ x.fillStyle='#6b5d50';x.font=`${h*.022}px Futura,"Avenir Next",sans-serif`;x.fillText('N.Z. GOVERNMENT RAILWAYS',w/2,ih+h*.195)}}
+const oilDraw=(x,w,h)=>{const R=rng(21);const g=x.createLinearGradient(0,0,0,h*.6);g.addColorStop(0,'#8fa6b4');g.addColorStop(1,'#e8d9b8');x.fillStyle=g;x.fillRect(0,0,w,h);
+ for(let i=0;i<40;i++){x.fillStyle=`rgba(255,250,235,${.2+R()*.3})`;x.beginPath();x.ellipse(R()*w,R()*h*.35,20+R()*50,8+R()*14,0,0,7);x.fill()}
+ const hill=(y,c,a)=>{x.fillStyle=c;x.beginPath();x.moveTo(0,h);x.lineTo(0,y);for(let t=0;t<=w;t+=20)x.lineTo(t,y-Math.sin(t/w*Math.PI*a+y)*h*.08);x.lineTo(w,h);x.fill()};
+ hill(h*.48,'#7b8f8a',2);hill(h*.6,'#6a7a4a',3);x.fillStyle='#5b84a0';x.fillRect(0,h*.68,w,h*.1);hill(h*.8,'#7d6a3a',2.5);hill(h*.9,'#4f5a30',4);
+ for(let i=0;i<3500;i++){const px=R()*w,py=R()*h;const d=x.getImageData(px|0,py|0,1,1).data;x.fillStyle=`rgba(${d[0]+(R()*40-20)},${d[1]+(R()*40-20)},${d[2]+(R()*40-20)},.7)`;x.fillRect(px,py,3+R()*7,1.5+R()*2)}};
+function plateDraw(v){return(x,w,h)=>{const P=[['#efe6d2','#2f5d62','#2f5d62'],['#e9dcc0','#a5532f','#c08a2b'],['#5f7c58','#46613f','#e6dcc2'],['#efe6d2','#6b4a2f','#a5532f'],['#c08a2b','#8a6420','#efe2c0']][v];
+ x.fillStyle=P[0];x.fillRect(0,0,w,h);x.strokeStyle=P[1];x.lineWidth=w*.05;x.beginPath();x.arc(w/2,h/2,w*.44,0,7);x.stroke();x.lineWidth=w*.015;x.beginPath();x.arc(w/2,h/2,w*.36,0,7);x.stroke();
+ x.fillStyle=P[2];if(v===0||v===3)for(let i=0;i<8;i++){const a=i/8*Math.PI*2;x.beginPath();x.ellipse(w/2+Math.cos(a)*w*.13,h/2+Math.sin(a)*h*.13,w*.08,w*.03,a,0,7);x.fill()}
+ else{const R=rng(v);for(let i=0;i<300;i++){x.fillStyle=`rgba(40,30,20,${R()*.4})`;x.fillRect(R()*w,R()*h,2,2)}}}}
+const outsideDraw=(eve)=>(x,w,h)=>{const R=rng(5);const g=x.createLinearGradient(0,0,0,h*.6);
+ if(eve){g.addColorStop(0,'#141c36');g.addColorStop(1,'#3d3f66')}else{g.addColorStop(0,'#8ec3df');g.addColorStop(1,'#e3eef0')}
+ x.fillStyle=g;x.fillRect(0,0,w,h);
+ const hill=(y,c,a,s)=>{x.fillStyle=c;x.beginPath();x.moveTo(0,h);x.lineTo(0,y);for(let t=0;t<=w;t+=10)x.lineTo(t,y-Math.sin(t/w*Math.PI*a+s)*h*.05-Math.sin(t/w*13+s)*h*.01);x.lineTo(w,h);x.fill()};
+ hill(h*.42,eve?'#1d2438':'#86a08a',2,1);hill(h*.5,eve?'#171d2c':'#5f7f62',3,4);
+ for(let i=0;i<6;i++){const hx=R()*w,hy=h*.5+R()*h*.06;x.fillStyle=eve?'#222838':'#e9e6df';x.fillRect(hx,hy,w*.08,h*.05);x.fillStyle=eve?'#1a1f2c':'#4c5360';x.beginPath();x.moveTo(hx-5,hy);x.lineTo(hx+w*.04,hy-h*.03);x.lineTo(hx+w*.08+5,hy);x.fill();if(eve){x.fillStyle='#ffcf7a';x.fillRect(hx+w*.02,hy+h*.015,w*.015,h*.015)}}
+ x.fillStyle=eve?'#1c1b1d':'#8d877d';x.fillRect(0,h*.9,w,h*.1);
+ const top=h*.52;x.fillStyle=eve?'#0f0f12':'#3b3833';x.fillRect(0,top,w,h*.025);for(let i=0;i<w;i+=w/30)x.fillRect(i,top,w/30*.55,h*.9-top)};
+const neighbourDraw=(eve)=>(x,w,h)=>{x.fillStyle=eve?'#1b2030':'#e8ebea';x.fillRect(0,0,w,h);x.fillStyle=eve?'#232a3c':'#d5dadb';for(let y=0;y<h;y+=h/22)x.fillRect(0,y,w,2);
+ x.fillStyle=eve?'#10141c':'#40504a';x.fillRect(0,h*.7,w,h*.3)};
+
+/* ================================================================
+   THREE SETUP
+   ================================================================ */
+const view=document.getElementById('view'),stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;view.appendChild(renderer.domElement);
+const labels=new CSS2DRenderer();labels.domElement.style.cssText='position:absolute;inset:0;pointer-events:none';view.appendChild(labels.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,-50,100);
+const controls=new OrbitControls(cam,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.minZoom=.6;controls.maxZoom=4;controls.maxPolarAngle=1.38;
+const hemi=new THREE.HemisphereLight('#ffffff','#d9c4a2',1.7);scene.add(hemi);
+const key=new THREE.DirectionalLight('#fff6ea',1.1);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0004;key.shadow.normalBias=.02;key.shadow.radius=4;
+Object.assign(key.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.1,far:30});scene.add(key,key.target);
+const sun=new THREE.DirectionalLight('#ffe2b8',2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;sun.shadow.radius=3;
+Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.1,far:30});scene.add(sun,sun.target);
+
+let room=null,items=null,dimsG=null,lampLights=[],emissives=[],walls={};
+let evening=false,plan=false,showDims=false,bare=false;
+
+function dispose(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)[].concat(n.material).forEach(m=>m.dispose())})}
+
+/* ---------- layout (all derived from dims + selections) ---------- */
+function opt(k){const c=CATS.find(c=>c.key===k);return c.options.find(o=>o.id===sel[k])||null}
+function layout(){
+ const {W,D,couchL,couchD,couchZ}=dims, Dt=D+1.8;
+ const slider={x0:(W-2.5)*.46,w:2.5,h:2.05};
+ const win={z0:2.6,w:.66,sill:.3,head:2.05};
+ const door={z0:2.45,w:.82,h:2.1};
+ const hp={zc:1.62,w:.85,y:2.02,h:.29};
+ const couch={z0:couchZ,z1:couchZ+couchL,front:couchD,zc:couchZ+couchL/2,H:.84,arm:.64,seat:.46};
+ const tvS=TVS[dims.tv];
+ const mo=opt('media')?.model||{L:0,D:.4,H:.45};
+ let mzc=couch.zc;mzc=Math.min(mzc,door.z0-.05-mo.L/2);mzc=Math.max(mzc,(opt('plant')?.78:.3)+mo.L/2);
+ const media={on:!!opt('media'),L:mo.L,D:mo.D,H:mo.H,zc:mzc,z0:mzc-mo.L/2,z1:mzc+mo.L/2,front:W-mo.D};
+ const tvzc=Math.max(Math.min(couch.zc,door.z0-.12-tvS.w/2),.5+tvS.w/2);
+ const tv={zc:tvzc,w:tvS.w,h:tvS.h,yc:Math.max(1.1,(media.on?media.H:.45)+.2+tvS.h/2)};
+ const co=opt('coffee')?.model;
+ const coffee=co?{on:true,L:co.L,D:co.D,H:co.H,x:couch.front+.45+co.D/2,zc:couch.zc}:{on:false};
+ if(coffee.on){coffee.x0=coffee.x-co.D/2;coffee.x1=coffee.x+co.D/2}
+ const r=opt('rug');let rug={on:!!r};
+ if(r){let sz=r.sizes[rugSize]!==undefined?rugSize:Object.keys(r.sizes)[0];const [b,a]=RUGSZ[sz];
+  let x0=couch.front-.3;let z0=couch.zc-a/2;z0=Math.max(z0,.06);rug={on:true,t:r.model.t,size:sz,a,b,x0,x1:x0+b,z0,z1:z0+a}}
+ const lr=({pleat:.3,drum:.15,lantern:.19,arc:.17})[opt('lamp')?.model.t]||0, sr=opt('side')?.model.t==='ugg'?.23:.225;
+ const lamp={x:Math.max(.2,lr+.04),zc:couch.z1+lr+.04,r:lr};
+ const side={x:opt('lamp')?Math.max(.62,lamp.x+lr+.04+sr):.62,zc:couch.z1+.04+sr};
+ const plant={x:W-.26,zc:.3};
+ return {W,D,Dt,slider,win,door,hp,couch,tv,media,coffee,rug,side,lamp,plant};
+}
+
+/* ================================================================
+   ROOM SHELL
+   ================================================================ */
+function buildRoom(Lo){
+ const g=new THREE.Group();const {W,Dt,slider:s,win,door,hp}=Lo,T=.1;
+ const fl=floorTex();fl.repeat.set(W/1.52,Dt/1.52);
+ const fm=std('#ffffff',.55,0,{map:fl,alphaMap:fadeTex((Lo.D+.7)/Dt),transparent:true});
+ const floor=mk(new THREE.PlaneGeometry(W,Dt),fm,false);floor.rotation.x=-Math.PI/2;floor.position.set(W/2,0,Dt/2);g.add(floor);
+ const mkWall=(name,n)=>{const wg=new THREE.Group();wg.userData.n=n;const m=std('#f6f6f3',.95);const cap=std('#d8d6d0',.9);wg.userData.mats=[m,cap];walls[name]=wg;g.add(wg);return [wg,m,cap]};
+ const frame=std('#2a2e31',.45,.4),glassM=()=>std('#dbeef3',.05,.2,{transparent:true,opacity:.14,depthWrite:false});
+ const skirt=std('#f3f3f0',.6);
+ // back wall
+ {const [wg,m,cap]=mkWall('back',new THREE.Vector3(0,0,-1));
+  bx(wg,-T,0,-T,s.x0,H,0,m);bx(wg,s.x0+s.w,0,-T,W+T,H,0,m);bx(wg,s.x0,s.h,-T,s.x0+s.w,H,0,m);bx(wg,-T,H,-T,W+T,H+.012,0,cap);
+  bx(wg,0,0,0,s.x0,.07,.012,skirt);bx(wg,s.x0+s.w,0,0,W,.07,.012,skirt);
+  const f=(x0,y0,x1,y1)=>bx(wg,x0,y0,-.075,x1,y1,-.025,frame);
+  f(s.x0,0,s.x0+.05,s.h);f(s.x0+s.w-.05,0,s.x0+s.w,s.h);f(s.x0,s.h-.05,s.x0+s.w,s.h);f(s.x0,0,s.x0+s.w,.04);
+  for(const k of[1,2]){const mx=s.x0+s.w*k/3;f(mx-.025,0,mx+.025,s.h)}
+  f(s.x0,.95,s.x0+s.w/3,.99);f(s.x0+2*s.w/3,.95,s.x0+s.w,.99);
+  const gl=plane(wg,s.w,s.h,glassM(),s.x0+s.w/2,s.h/2,-.05);gl.castShadow=false;
+  const out=new THREE.MeshBasicMaterial({map:ctex('out'+(evening?1:0),1024,840,outsideDraw(evening),{wrap:false})});
+  const op=plane(wg,s.w,s.h,out,s.x0+s.w/2,s.h/2,-.095);op.castShadow=false;op.userData.noGhost=true;}
+ // left wall
+ {const [wg,m,cap]=mkWall('left',new THREE.Vector3(-1,0,0));
+  bx(wg,-T,0,0,0,H,win.z0,m);bx(wg,-T,0,win.z0+win.w,0,H,Dt,m);bx(wg,-T,0,win.z0,0,win.sill,win.z0+win.w,m);bx(wg,-T,win.head,win.z0,0,H,win.z0+win.w,m);bx(wg,-T,H,-T,0,H+.012,Dt,cap);
+  bx(wg,0,0,0,.012,.07,win.z0,skirt);bx(wg,0,0,win.z0+win.w,.012,.07,Dt,skirt);
+  const f=(z0,y0,z1,y1)=>bx(wg,-.075,y0,z0,-.025,y1,z1,frame);
+  f(win.z0,win.sill,win.z0+.05,win.head);f(win.z0+win.w-.05,win.sill,win.z0+win.w,win.head);f(win.z0,win.head-.05,win.z0+win.w,win.head);f(win.z0,win.sill,win.z0+win.w,win.sill+.05);f(win.z0,1.05,win.z0+win.w,1.09);
+  const gl=plane(wg,win.w,win.head-win.sill,glassM(),-.05,(win.sill+win.head)/2,win.z0+win.w/2);gl.rotation.y=Math.PI/2;gl.castShadow=false;
+  const nb=plane(wg,win.w,win.head-win.sill,new THREE.MeshBasicMaterial({map:ctex('nb'+(evening?1:0),256,512,neighbourDraw(evening),{wrap:false})}),-.095,(win.sill+win.head)/2,win.z0+win.w/2);nb.rotation.y=Math.PI/2;nb.castShadow=false;
+  // heat pump
+  const hpg=new THREE.Group();const wh=std('#f8f8f6',.35);box(hpg,hp.w,hp.h,.22,0,0,0,wh,.03);box(hpg,hp.w-.06,.03,.012,0,.03,.11,std('#5a5f63',.5));box(hpg,.04,.012,.004,hp.w/2-.08,hp.h-.07,.112,std('#9aa3a8',.3,.5));
+  hpg.position.set(.11,hp.y,hp.zc);hpg.rotation.y=Math.PI/2;hpg.userData.info='Heat pump (existing)';wg.add(hpg);}
+ // right wall
+ {const [wg,m,cap]=mkWall('right',new THREE.Vector3(1,0,0));
+  bx(wg,W,0,0,W+T,H,door.z0,m);bx(wg,W,0,door.z0+door.w,W+T,H,Dt,m);bx(wg,W,door.h,door.z0,W+T,H,door.z0+door.w,m);bx(wg,W,H,-T,W+T,H+.012,Dt,cap);
+  bx(wg,W-.012,0,0,W,.07,door.z0,skirt);bx(wg,W-.012,0,door.z0+door.w,W,.07,Dt,skirt);
+  const hall=plane(wg,door.w,door.h,std('#e4e1db',.9),W+.095,door.h/2,door.z0+door.w/2);hall.rotation.y=-Math.PI/2;
+  box(wg,.012,.07,.07,W-.006,1.05,door.z0-.12,std('#f2f2ef',.4));}
+ for(const k in walls)walls[k].traverse(n=>{if(n.isMesh&&(n.material===frame||n.material.opacity===.14))n.userData.noGhost=true});
+ // dining (context only)
+ const gm=std('#ffffff',.9,0,{transparent:true,opacity:.28,depthWrite:false});const dg=new THREE.Group();
+ const tz=Lo.D+.85;box(dg,1.6,.04,.9,1.25,.71,tz,gm);for(const sx of[-1,1])for(const sz of[-1,1])box(dg,.05,.71,.05,1.25+sx*.72,0,tz+sz*.38,gm);
+ for(const cx of[.85,1.65]){box(dg,.45,.04,.45,cx,.45,tz-.6,gm);box(dg,.45,.4,.04,cx,.45,tz-.82,gm)}
+ dg.traverse(n=>{n.castShadow=false});g.add(dg);
+ const dl=new CSS2DObject(Object.assign(document.createElement('div'),{className:'dim soft',textContent:'Dining (continues — not measured)'}));dl.position.set(1.25,.02,Lo.D+1.55);dg.add(dl);
+ return g;
+}
+
+/* ================================================================
+   FURNITURE BUILDERS — origin on the floor at footprint centre, front = +z
+   ================================================================ */
+function buildCouch(L,D,color,soft){
+ const g=new THREE.Group();const f=std(color,1),f2=std(shade(color,.9),1),lg=std('#2b2521',.45);
+ const legH=.1,base=.3,seat=.46,arm=.64,aw=.2,bt=.2;
+ for(const xs of[-1,0,1])for(const zs of[-1,1])cyl(g,.022,.016,legH,xs*(L/2-.09),0,zs*(D/2-.09),lg,14);
+ box(g,L-.02,base-legH,D-.02,0,legH,0,f2,.03);
+ for(const s of[-1,1])box(g,aw,arm-legH,D,s*(L/2-aw/2),legH,0,f,.07);
+ box(g,L-2*aw+.04,.72-legH,bt,0,legH,-D/2+bt/2,f2,.05);
+ const n=4,inner=L-2*aw,cw=inner/n;
+ for(let i=0;i<n;i++){const cx=-inner/2+cw*(i+.5);box(g,cw-.012,seat-base,D-bt-.01,cx,base,bt/2,f,.05);
+  const bc=box(g,cw-.016,.39,.17,cx,seat-.005,-D/2+bt+.08,f,.07);bc.rotation.x=-.12}
+ if(soft){const m=soft.model,cz=-D/2+bt+.24;
+  const cush=(x,c,s,ry)=>{const col=c==='check'?'#6f7a46':c;const o=box(g,.46*s,.46*s,.13,x,seat-.02,cz,std(col,.95),.06);o.rotation.set(-.32,ry,0)};
+  const cs=m.c;cush(-inner/2+.28,cs[0],1,.15);cush(-inner/2+.55,cs[1],.86,.05);cush(inner/2-.28,cs[2]||cs[0],1,-.15);if(cs[3])cush(inner/2-.55,cs[3],.86,-.05);
+  const tm=m.throw==='check'?std('#ffffff',1,0,{map:ctex('check',256,256,(x,w,h)=>{x.fillStyle='#e6d8bd';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=64){x.fillStyle='rgba(111,122,70,.7)';x.fillRect(i,0,24,h);x.fillStyle='rgba(138,74,58,.55)';x.fillRect(0,i,w,24)}})}):std(m.throw,1);
+  const ax=L/2-aw/2;box(g,aw+.06,.025,.62,ax,arm,.06,tm,.01);const dr=box(g,.025,.42,.62,ax+aw/2+.03,arm-.42+.012,.06,tm,.01);
+  box(g,.5,.03,.6,ax-aw/2-.3,seat,.12,tm,.01)}
+ return g;
+}
+function buildTV(size){const s=TVS[size],g=new THREE.Group();
+ box(g,.3,.3,.035,0,-.15,.0175,std('#26282a',.6));
+ box(g,s.w,s.h,.045,0,-s.h/2,.035+.0225,std('#141618',.3,.2),.006);
+ box(g,s.w-.024,s.h-.03,.003,0,-s.h/2+.012,.0815,std('#ffffff',.12,.3,{map:ctex('screen',256,160,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#1b2026');g.addColorStop(.45,'#0b0d10');g.addColorStop(.55,'#15191e');g.addColorStop(1,'#07080a');x.fillStyle=g;x.fillRect(0,0,w,h)},{wrap:false})}));
+ box(g,s.w+.004,.008,.047,0,-s.h/2-.004,.0575,std('#9aa0a6',.3,.85));
+ box(g,.07,.007,.002,0,-s.h/2+.003,.0815,std('#b9bec4',.3,.8));
+ return g}
+function buildRug(R){const g=new THREE.Group();const {t,a,b}=R;
+ if(t==='layer'){const jt=std('#ffffff',1,0,{map:rugTex('jute',a,b)});box(g,b,.012,a,0,0,0,jt);
+  const ta=1.9,tb=1.35;const p=std('#ffffff',1,0,{map:rugTex('persian',ta,tb)});box(g,tb,.01,ta,.12,.012,0,p);fringes(g,tb,ta,.022,.12);return g}
+ const th=t==='persian'?.012:t==='tapestry'?.006:.01;
+ box(g,b,th,a,0,0,0,std('#ffffff',1,0,{map:rugTex(t,a,b)}));
+ if(t==='persian'||t==='grunge')fringes(g,b,a,th+.001,0);
+ return g}
+function fringes(g,b,a,y,x){const m=std('#ffffff',1,0,{map:fringeTex(),alphaTest:.5,side:THREE.DoubleSide});fringeTex().repeat.set(b*6,1);
+ for(const s of[-1,1]){const p=plane(g,b*.96,.07,m,x,y,s*(a/2+.035));p.rotation.x=-Math.PI/2}}
+
+function buildCoffee(m){const g=new THREE.Group();const {t,L,D,H}=m;
+ if(t==='amara'){const w=wood('walnut',.45);ell(g,L,D,.035,0,H-.035,0,w);
+  const n=56;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const r=[Math.cos(a)*L*.3,Math.sin(a)*D*.26];const o=cyl(g,.022,.022,H-.035,r[0],0,r[1],w,10)}
+  ell(g,L*.58,D*.5,H-.04,0,0,0,w)}
+ if(t==='teak'){const w=wood('teak',.5);box(g,L,.03,D,0,H-.03,0,w,.012);box(g,L-.06,.04,D-.06,0,H-.07,0,w);
+  const sh=std('#ffffff',.9,0,{map:caneTex()});caneTex().repeat.set(4,2);box(g,L-.2,.018,D-.1,0,.14,0,sh);
+  for(const sx of[-1,1]){for(const sz of[-1,1])rod(g,[sx*(L/2-.06),0,sz*(D/2-.04)],[sx*(L/2-.11),H-.07,sz*(D/2-.08)],.013,.022,w);box(g,.03,.03,D-.1,sx*(L/2-.09),.12,0,w)}}
+ if(t==='round'){const w=wood('oak',.5);cyl(g,L/2,L/2,.05,0,H-.05,0,w,72);for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;box(g,.07,H-.05,.07,Math.cos(a)*L*.3,0,Math.sin(a)*L*.3,std('#3b2a1e',.6))}
+  cyl(g,L*.3,L*.3,.03,0,.1,0,std('#3b2a1e',.6),48)}
+ return g}
+function buildSide(m){const g=new THREE.Group();const {t,H}=m;
+ if(t==='hex'){const tm=std('#ffffff',.5,0,{map:travTex()});const top=cyl(g,.21,.21,.03,0,H-.03,0,tm,6);top.scale.z=.875;const base=cyl(g,.18,.18,.02,0,0,0,tm,6);base.scale.z=.875;cyl(g,.09,.09,H-.05,0,.02,0,tm,6)}
+ if(t==='pedestal'){const w=wood('walnut',.5);cyl(g,.225,.225,.03,0,H-.03,0,w,56);for(let i=0;i<3;i++){const a=i/3*Math.PI*2;rod(g,[Math.cos(a)*.2,0,Math.sin(a)*.2],[Math.cos(a)*.1,H-.03,Math.sin(a)*.1],.012,.02,w)}}
+ if(t==='ugg'){const w=wood('walnut',.5);box(g,.46,.025,.4,0,H-.025,0,w,.008);box(g,.42,.02,.36,0,.2,0,w);for(const sx of[-1,1])for(const sz of[-1,1])rod(g,[sx*.2,0,sz*.17],[sx*.19,H-.025,sz*.16],.014,.018,w)}
+ return g}
+function buildLamp(m){const g=new THREE.Group(),glow=[];let light=null;const t=m.t;
+ const shadeMat=(c)=>{const s=std(c,1,0,{side:THREE.DoubleSide,emissive:'#ffb85c',emissiveIntensity:0});glow.push(s);return s};
+ if(t==='pleat'){const w=wood('beech',.55);for(let i=0;i<3;i++){const a=i/3*Math.PI*2+.4;rod(g,[Math.cos(a)*.28,0,Math.sin(a)*.28],[0,1.25,0],.014,.02,w)}rod(g,[0,1.24,0],[0,1.42,0],.008,.008,std('#ddd',.4,.5));
+  const geo=new THREE.CylinderGeometry(.16,.24,.32,120,1,true);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(z,x),k=1+.045*Math.abs(Math.sin(a*30));p.setX(i,x*k);p.setZ(i,z*k)}geo.computeVertexNormals();
+  put(g,mk(geo,shadeMat('#f3ead8')),0,1.48,0);light=[0,1.42,0]}
+ if(t==='drum'){const br=std('#c09a4f',.3,.9);cyl(g,.14,.15,.025,0,0,0,br,40);rod(g,[0,.02,0],[0,1.4,0],.009,.009,br);cyl(g,.17,.17,.26,0,1.31,0,shadeMat('#efe4cf'),48,true);light=[0,1.4,0]}
+ if(t==='lantern'){const bl=std('#1d1d1d',.5,.4);for(let i=0;i<3;i++){const a=i/3*Math.PI*2;rod(g,[Math.cos(a)*.17,0,Math.sin(a)*.17],[Math.cos(a)*.12,.2,Math.sin(a)*.12],.006,.006,bl)}
+  const lt=ctex('washi',64,256,(x,w,h)=>{x.fillStyle='#f6efe0';x.fillRect(0,0,w,h);x.fillStyle='rgba(120,100,70,.35)';for(let y=0;y<h;y+=10)x.fillRect(0,y,w,1.5)});
+  const s=shadeMat('#ffffff');s.map=lt;s.emissiveMap=lt;const pts=[];for(let i=0;i<=20;i++){const y=i/20;pts.push([.15+.07*Math.sin(y*Math.PI),.2+y*1.05])}lathe(g,pts,0,0,0,s,40);light=[0,.75,0]}
+ if(t==='arc'){const mar=std('#eeebe6',.25);cyl(g,.17,.17,.05,0,0,0,mar,48);const br=std('#b08d4c',.3,.85);
+  tube(g,[[0,.05,0],[0,1.1,0],[0,1.75,0],[.2,2.08,0],[.65,2.2,0],[1.05,2.06,0],[1.25,1.85,0]],.012,br);
+  lathe(g,[[.01,.17],[.08,.165],[.15,.13],[.2,.06],[.215,0]],1.25,1.66,0,std('#b08d4c',.35,.85,{side:THREE.FrontSide}));
+  const inner=lathe(g,[[.01,.165],[.08,.16],[.15,.125],[.2,.055],[.21,.002]],1.25,1.66,0,shadeMat('#fbf2df'));inner.material.side=THREE.BackSide;light=[1.25,1.62,0]}
+ g.userData.glow=glow;g.userData.light=light;return g}
+function buildMedia(m){const g=new THREE.Group();const {t,L,D,H}=m;
+ if(t==='cane'){const w=wood('walnut',.5);const legH=.1;for(const sx of[-1,1])for(const sz of[-1,1])box(g,.04,legH,.04,sx*(L/2-.05),0,sz*(D/2-.05),w);
+  box(g,L,H-legH,D,0,legH,0,w,.006);const ct=caneTex();ct.repeat.set(2,2);const cm=std('#ffffff',.9,0,{map:ct});
+  const dw=(L-.06)/4;for(let i=0;i<4;i++){const cx=-L/2+.03+dw*(i+.5);if(i===1||i===2){box(g,dw-.01,H-legH-.06,.01,cx,legH+.03,D/2-.035,std('#2c1d13',.8))}else{box(g,dw-.01,H-legH-.05,.012,cx,legH+.025,D/2,w);box(g,dw-.07,H-legH-.11,.006,cx,legH+.055,D/2+.01,cm)}}
+  box(g,.012,H-legH-.06,D-.04,0,legH+.03,0,w)}
+ if(t==='teakboard'){const w=wood('teak',.45);const legH=.17;for(const sx of[-1,1])for(const sz of[-1,1])rod(g,[sx*(L/2-.06),0,sz*(D/2-.03)],[sx*(L/2-.1),legH+.01,sz*(D/2-.07)],.013,.022,w);
+  box(g,L-.12,.03,D-.08,0,legH-.02,0,w);box(g,L,H-legH,D,0,legH,0,w,.01);const dw=(L-.04)/3;
+  for(let i=0;i<3;i++){const cx=-L/2+.02+dw*(i+.5);box(g,dw-.008,H-legH-.05,.012,cx,legH+.025,D/2,wood('teak',.4));box(g,.12,.018,.02,cx,H-.07,D/2+.006,std('#2a1a10',.6))}}
+ if(t==='besta'){const w=wood('walnut',.5);box(g,L,H-.02,D,0,.02,0,w,.004);box(g,L-.04,.02,D-.04,0,0,0,std('#222',.8));for(let i=0;i<2;i++)box(g,L/2-.012,H-.05,.01,-L/4+i*L/2,.035,D/2,wood('walnut',.42))}
+ return g}
+function framed(g,w,h,x,y,tex,frameM){box(g,w,h,.03,x,y-h/2,.015,frameM,.004);plane(g,w-.08,h-.08,std('#f7f3ea',.9),x,y,.031);plane(g,w-.14,h-.14,std('#ffffff',.85,0,{map:tex}),x,y,.032)}
+function buildArt(m){const g=new THREE.Group();const t=m.t;
+ if(t==='posters'){const fr=wood('oak',.5);for(let i=0;i<3;i++)framed(g,.5,.68,(i-1)*.58,0,ctex('poster'+i,420,594,posterDraw(i)),fr);g.userData.h=.68}
+ if(t==='papa'){const fr=std('#1e1e1e',.5);box(g,1.08,.66,.03,0,-.33,.015,fr,.004);plane(g,1.02,.6,std('#ffffff',.85,0,{map:ctex('papa',1006,582,(x,w,h)=>{const c=document.createElement('canvas');c.width=582;c.height=1006;posterDraw(3)(c.getContext('2d'),582,1006);x.fillStyle='#f3ead8';x.fillRect(0,0,w,h);x.drawImage(c,0,0,582,1006*.78,0,0,w*.62,h);x.fillStyle='#2a2420';x.font=`700 ${h*.11}px Futura,"Arial Narrow",sans-serif`;x.textAlign='center';x.fillText('NEW ZEALAND',w*.81,h*.42);x.fillStyle='#a5452a';x.font=`700 ${h*.07}px Futura,"Arial Narrow",sans-serif`;x.fillText('CHRISTCHURCH',w*.81,h*.55);x.fillStyle='#6b5d50';x.font=`${h*.035}px Futura,sans-serif`;x.fillText('N.Z. RAILWAYS',w*.81,h*.65)})}),0,0,.031);g.userData.h=.66}
+ if(t==='oil'){const gold=std('#b8913f',.35,.9);box(g,1.15,.75,.06,0,-.375,.03,gold,.01);box(g,1.03,.63,.065,0,-.315,.0,std('#8e6d2c',.4,.85));plane(g,1.0,.6,std('#ffffff',.8,0,{map:ctex('oil',800,480,oilDraw)}),0,0,.066);
+  const br=std('#b8913f',.3,.85);rod(g,[0,.4,.0],[0,.45,.12],.008,.008,br);const hood=cyl(g,.03,.03,.36,0,.45,.14,br,24);hood.rotation.z=Math.PI/2;hood.position.y=.47;g.userData.h=.75;g.userData.light=[0,.4,.2]}
+ if(t==='plates'){const P=[[-.6,.15,.16,0],[-.25,.25,.12,1],[.05,.08,.18,2],[.4,.22,.13,3],[.68,0,.15,4],[-.45,-.18,.12,4],[-.08,-.25,.1,1],[.3,-.18,.14,0],[.72,-.3,.09,2],[-.72,-.25,.08,3]];
+  for(const [x,y,r,v] of P){const face=std('#ffffff',.25,0,{map:ctex('plate'+v,256,256,plateDraw(v),{wrap:false})});const rim=std(['#efe6d2','#e9dcc0','#5f7c58','#efe6d2','#c08a2b'][v],.3);const o=mk(new THREE.CylinderGeometry(r,r*.9,.018,48),[rim,face,rim]);o.rotation.x=Math.PI/2;put(g,o,x,y,.012)}
+  const sw=std('#4f6b4a',.25);for(const [x,y] of[[-.95,0],[.98,.2]]){const v=lathe(g,[[0,0],[.05,.02],[.06,.12],[.035,.2],[.045,.24],[0,.24]],x,y-.12,.0,sw,24);v.scale.z=.5}g.userData.h=.75}
+ return g}
+function waveGeo(w,h,folds,amp){const geo=new THREE.PlaneGeometry(w,h,folds*14,1);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,amp*Math.sin((x/w+.5)*folds*2*Math.PI))}geo.computeVertexNormals();return geo}
+function buildCurtains(m,Lo){const g=new THREE.Group();const {W}=Lo,ch=H-.05;
+ box(g,W-.04,.025,.05,W/2,H-.025,.09,std('#ececea',.5));
+ const sheer=std(m.c,1,0,{side:THREE.DoubleSide,transparent:true,opacity:.82});
+ for(const [x,w] of [[.03,.46],[W-.49,.46]]){const o=mk(waveGeo(w,ch,6,.04),sheer);o.position.set(x+w/2,ch/2,.09);g.add(o)}
+ if(m.t==='double'){const v=std(m.c2,.95,0,{side:THREE.DoubleSide});box(g,Lo.slider.w+.5,.02,.02,Lo.slider.x0+Lo.slider.w/2,2.2,.2,std('#2a2a2a',.4,.6));
+  for(const [x,w] of [[Lo.slider.x0-.3,.5],[Lo.slider.x0+Lo.slider.w-.2,.5]]){const o=mk(waveGeo(w,2.13,5,.05),v);o.position.set(x+w/2,2.19-2.13/2,.2);g.add(o)}}
+ return g}
+function leafGeo(len,wid,violin=false){const s=new THREE.Shape();s.moveTo(0,0);if(violin){s.bezierCurveTo(wid*.35,len*.15,wid*.2,len*.45,wid*.5,len*.7);s.bezierCurveTo(wid*.6,len*.95,-wid*.6,len*.95,-wid*.5,len*.7);s.bezierCurveTo(-wid*.2,len*.45,-wid*.35,len*.15,0,0)}else{s.quadraticCurveTo(wid*.6,len*.4,0,len);s.quadraticCurveTo(-wid*.6,len*.4,0,0)}return new THREE.ShapeGeometry(s,8)}
+function buildPlant(m){const g=new THREE.Group();const R=rng(m.t.length*13);let top=.36;const A=(f)=>Math.PI*.5+.05+f*(Math.PI*.5-.1);
+ if(m.pot==='terracotta')lathe(g,[[0,0],[.14,0],[.18,.33],[.195,.33],[.195,.37],[.17,.37],[0,.36]],0,0,0,std('#b5623d',.85));
+ if(m.pot==='glazed'){lathe(g,[[0,0],[.12,0],[.19,.12],[.2,.25],[.17,.36],[.16,.38],[0,.37]],0,0,0,std('#3f5f4a',.25));top=.37}
+ if(m.pot==='basket'){const bt=ctex('basket',128,128,(x,w,h)=>{x.fillStyle='#b99662';x.fillRect(0,0,w,h);for(let j=0;j<h;j+=8)for(let i=0;i<w;i+=16){x.fillStyle=(j/8)%2?'#a07d4c':'#cfae78';x.fillRect(i+((j/8)%2)*8,j,8,8)}});bt.repeat.set(6,3);cyl(g,.2,.17,.36,0,0,0,std('#ffffff',.95,0,{map:bt}),40)}
+ cyl(g,.17,.17,.01,0,top-.03,0,std('#3a2c22',1),32);
+ const lm=std('#3f6b3a',.7,0,{side:THREE.DoubleSide}),lm2=std('#2f5530',.7,0,{side:THREE.DoubleSide}),st=std('#566b3a',.8);
+ const leaf=(geo,pos,az,tilt,mat)=>{const o=mk(geo,mat);o.rotation.order='YXZ';o.rotation.set(tilt,az,0);o.position.set(...pos);g.add(o)};
+ if(m.t==='bop'){for(let i=0;i<8;i++){const a=A(R()),hgt=.9+R()*.7,lean=.08+R()*.12,tip=[Math.cos(a)*lean,top+hgt,Math.sin(a)*lean];rod(g,[Math.cos(a)*.03,top-.02,Math.sin(a)*.03],tip,.012,.008,st);leaf(leafGeo(.6+R()*.2,.26),tip,a+Math.PI/2,.25+R()*.5,i%2?lm:lm2)}}
+ if(m.t==='kentia'){const lg=leafGeo(.26,.035);for(let i=0;i<9;i++){const a=A(i/8),r=.17+R()*.1,h=.9+R()*.4;const c=tube(g,[[0,top-.02,0],[Math.cos(a)*r*.3,top+h*.6,Math.sin(a)*r*.3],[Math.cos(a)*r*.8,top+h,Math.sin(a)*r*.8],[Math.cos(a)*r*1.3,top+h*.75,Math.sin(a)*r*1.3]],.006,st,24);
+  for(let k=6;k<=24;k++){const t=k/24,p=c.getPoint(t),tg=c.getTangent(t);const az=Math.atan2(tg.x,tg.z);for(const s of[-1,1])leaf(lg,[p.x,p.y,p.z],az+s*1.2,2.1+R()*.3,k%2?lm:lm2)}}}
+ if(m.t==='fig'){const tr=std('#6a5440',.9);rod(g,[0,top-.02,0],[.03,top+1.15,.02],.02,.014,tr);const vg=leafGeo(.3,.24,true);
+  for(let i=0;i<30;i++){const y=top+.45+i/30*.8,a=A((i*.618)%1),r=.05;leaf(vg,[Math.cos(a)*r+.02,y,Math.sin(a)*r],a+Math.PI/2,.7+R()*.5,i%3?lm:lm2)}}
+ return g}
+function buildStyling(m,Lo){const g=new THREE.Group();const {media,coffee,side,W}=Lo;const t=m.t;
+ const muTop=media.H,mx=W-media.D/2;const endZ=media.z0+.17,endZ2=media.z1-.17;
+ const book=(x,y,z,w,h,d,c,ry=0)=>{const o=box(g,w,h,d,x,y,z,std(c,.85),.004);o.rotation.y=ry;return o};
+ const stack=(x,y,z,ry,cols)=>{let yy=y;cols.forEach((c,i)=>{book(x,yy,z,.24-i*.02,.035,.17-i*.01,c,ry+i*.08);yy+=.035});return yy};
+ if(t==='pottery'){const cream=std('#efe9dc',.25),green=std('#5d7a4f',.2),tan=std('#a8743e',.3);
+  if(media.on){const sw=new THREE.Group();const b=mk(new THREE.SphereGeometry(.07,24,16),cream);b.scale.set(1.5,.8,.9);put(sw,b,0,.06,0);tube(sw,[[.08,.06,0],[.12,.15,0],[.09,.24,0],[.04,.22,0]],.016,cream,24);const tail=mk(new THREE.ConeGeometry(.035,.08,16),cream);tail.rotation.z=1.2;put(sw,tail,-.11,.08,0);sw.position.set(mx,muTop,endZ2);sw.rotation.y=Math.PI/2;g.add(sw);
+   lathe(g,[[0,0],[.05,0],[.075,.08],[.05,.2],[.035,.28],[.045,.32],[0,.31]],mx,muTop,endZ,green,32);lathe(g,[[0,0],[.06,0],[.07,.05],[.04,.14],[0,.13]],mx+.08,muTop,endZ+.12,tan,32)}
+  if(coffee.on){stack(coffee.x,coffee.H,coffee.zc-.18,.2,['#2f5d62','#d9c3a0']);lathe(g,[[0,0],[.06,0],[.11,.06],[.12,.07],[0,.02]],coffee.x,coffee.H,coffee.zc+.2,tan,40)}}
+ if(t==='books'){const br=std('#c09a4f',.3,.9);
+  if(media.on){stack(mx,muTop,endZ,0,['#7a3b28','#e1d2b4','#2f4f3f']);for(const dz of[0,.09]){cyl(g,.03,.035,.02,mx,muTop,endZ2-dz,br,20);cyl(g,.012,.012,.18-dz*.6,mx,muTop+.02,endZ2-dz,br,12);cyl(g,.01,.01,.08,mx,muTop+.2-dz*.6,endZ2-dz,std('#f4efe6',.8),12)}
+   cyl(g,.07,.06,.1,mx,muTop,(media.z0+media.z1)/2+.45,std('#e9e2d4',.4),24);for(let i=0;i<9;i++){const a=i*.7;const l=mk(leafGeo(.07,.05),std('#3f6b3a',.6,0,{side:THREE.DoubleSide}));l.position.set(mx+Math.cos(a)*.08-.06,muTop+.08-i*.015,(media.z0+media.z1)/2+.45+Math.sin(a)*.08);l.rotation.set(2.6,a,0);g.add(l)}}
+  if(coffee.on){stack(coffee.x,coffee.H,coffee.zc-.15,-.15,['#c08a2b','#1f2c4a','#e6dcc8']);cyl(g,.09,.07,.06,coffee.x,coffee.H,coffee.zc+.25,std('#a5532f',.35),32)}}
+ if(t==='vinyl'){if(media.on){const tz=endZ+.12;box(g,.42,.1,.34,mx,muTop,tz,wood('teak',.45),.01);cyl(g,.15,.15,.015,mx-.02,muTop+.1,tz-.04,std('#111',.3),48);cyl(g,.05,.05,.003,mx-.02,muTop+.115,tz-.04,std('#b5532f',.6),24);rod(g,[mx+.12,muTop+.12,tz+.12],[mx+.04,muTop+.125,tz-.02],.005,.005,std('#c0c0c0',.3,.8));
+   const cs=['#c08a2b','#2f5d62','#a5532f','#e6dcc8','#333'];cs.forEach((c,i)=>{const o=box(g,.31,.31,.006,mx-.04,muTop,endZ2-.02-i*.008,std(c,.8));o.rotation.x=.08})}
+  if(coffee.on)stack(coffee.x,coffee.H,coffee.zc,.3,['#1f2c4a','#d9c3a0'])}
+ return g}
+
+/* ================================================================
+   BUILD SCENE
+   ================================================================ */
+let tagged=[];
+const _bb=new THREE.Box3();
+function ground(o,y=0){o.updateMatrixWorld(true);_bb.setFromObject(o);o.position.y+=y-_bb.min.y;return o}
+function tag(o,cat,name){o.userData.cat=cat;o.userData.info=name;tagged.push(o);return o}
+function rugLift(r,c){if(!r.on)return 0;const hl=c.L/2,hd=c.D/2,inside=(x0,x1,z0,z1)=>c.x-hd>=x0&&c.x+hd<=x1&&c.zc-hl>=z0&&c.zc+hl<=z1;
+ if(!inside(r.x0,r.x1,r.z0,r.z1))return 0;const th=r.t==='persian'?.012:r.t==='tapestry'?.006:r.t==='layer'?.012:.01;
+ if(r.t==='layer'){const cx=(r.x0+r.x1)/2+.12,cz=(r.z0+r.z1)/2;if(inside(cx-.675,cx+.675,cz-.95,cz+.95))return .022}return th}
+function rebuild(){
+ const Lo=layout();window._layout=Lo;
+ if(room){scene.remove(room);dispose(room)}if(items){scene.remove(items);dispose(items)}if(dimsG){scene.remove(dimsG);dispose(dimsG)}
+ lampLights.forEach(l=>scene.remove(l));lampLights=[];emissives=[];tagged=[];walls={};
+ room=buildRoom(Lo);scene.add(room);items=new THREE.Group();scene.add(items);
+ const show=k=>!bare&&opt(k);
+ // fixed: couch + TV
+ const couch=buildCouch(dims.couchL,dims.couchD,'#8f8d88',show('soft')?opt('soft'):null);couch.position.set(dims.couchD/2,0,Lo.couch.zc);couch.rotation.y=Math.PI/2;items.add(tag(couch,show('soft')?'soft':null,'Stone grey 4-seater (yours)'));
+ const tv=buildTV(dims.tv);tv.position.set(Lo.W,Lo.tv.yc+Lo.tv.h/2,Lo.tv.zc);tv.rotation.y=-Math.PI/2;walls.right.add(tag(tv,null,`Samsung ${dims.tv}" (2013, yours)`));
+ if(!bare){const r=Lo.rug;
+  if(r.on){const o=buildRug(r);o.position.set((r.x0+r.x1)/2,0,(r.z0+r.z1)/2);items.add(tag(o,'rug',opt('rug').name))}
+  if(Lo.coffee.on){const m=opt('coffee').model;const o=buildCoffee(m);o.position.set(Lo.coffee.x,rugLift(r,Lo.coffee),Lo.coffee.zc);o.rotation.y=Math.PI/2;ground(o,o.position.y);items.add(tag(o,'coffee',opt('coffee').name));Lo.coffee.H=m.H+o.position.y}
+  if(opt('side')){const o=buildSide(opt('side').model);o.position.set(Lo.side.x,0,Lo.side.zc);ground(o);items.add(tag(o,'side',opt('side').name))}
+  if(opt('lamp')){const m=opt('lamp').model;const o=buildLamp(m);o.position.set(Lo.lamp.x,0,Lo.lamp.zc);
+   if(m.t==='arc'){const dx=.95-Lo.lamp.x,dz=(Lo.couch.z1-.45)-Lo.lamp.zc;o.rotation.y=Math.atan2(-dz,dx);o.scale.setScalar(Math.min(1,Math.hypot(dx,dz)/1.25))}ground(o);
+   items.add(tag(o,'lamp',opt('lamp').name));o.updateMatrixWorld(true);emissives.push(...o.userData.glow);
+   const p=o.localToWorld(new THREE.Vector3(...o.userData.light));const L=new THREE.PointLight('#ffb867',0,6,2);L.position.copy(p);L.castShadow=true;L.shadow.mapSize.set(512,512);L.shadow.bias=-.002;scene.add(L);lampLights.push(L)}
+  if(Lo.media.on){const o=buildMedia(opt('media').model);o.position.set(Lo.W-Lo.media.D/2,0,Lo.media.zc);o.rotation.y=-Math.PI/2;ground(o);items.add(tag(o,'media',opt('media').name))}
+  if(opt('art')){const o=buildArt(opt('art').model);const h=o.userData.h;const yc=Lo.couch.H+.2+h/2;o.position.set(0,yc,Lo.couch.zc);o.rotation.y=Math.PI/2;walls.left.add(tag(o,'art',opt('art').name));Lo.art={top:yc+h/2,bottom:yc-h/2};
+   if(o.userData.light){o.updateMatrixWorld(true);const p=o.localToWorld(new THREE.Vector3(...o.userData.light));const L=new THREE.SpotLight('#ffcf8a',0,2.5,.9,.6,1.5);L.position.copy(p);L.target.position.set(0,yc-.1,Lo.couch.zc);scene.add(L,L.target);lampLights.push(L)}}
+  if(opt('curtain')){const o=buildCurtains(opt('curtain').model,Lo);walls.back.add(tag(o,'curtain',opt('curtain').name))}
+  if(opt('plant')){const o=buildPlant(opt('plant').model);o.position.set(Lo.plant.x,0,Lo.plant.zc);ground(o);items.add(tag(o,'plant',opt('plant').name))}
+  if(opt('style')){const o=buildStyling(opt('style').model,Lo);items.add(tag(o,'style',opt('style').name))}}
+ dimsG=buildDims(Lo);dimsG.visible=showDims;scene.add(dimsG);
+ applyLighting(Lo);renderChecks(Lo);renderBudget();saveHash();
+}
+
+/* ---------- measurement overlay ---------- */
+function buildDims(Lo){const g=new THREE.Group();const lm=new THREE.LineBasicMaterial({color:'#2a2420',depthTest:false,transparent:true});
+ const line=(a,b,txt,cls='',t=.5)=>{const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a),new THREE.Vector3(...b)]);const l=new THREE.Line(geo,lm);l.renderOrder=10;g.add(l);
+  for(const p of[a,b]){const s=mk(new THREE.SphereGeometry(.018,8,8),new THREE.MeshBasicMaterial({color:'#2a2420',depthTest:false}),false);s.position.set(...p);s.renderOrder=10;g.add(s)}
+  const d=document.createElement('div');d.className='dim '+cls;d.textContent=txt;const o=new CSS2DObject(d);o.position.set(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t);g.add(o)};
+ const y=.03,mm=v=>Math.round(v*1000).toLocaleString('en-NZ');
+ line([0,y,Lo.D+.05],[Lo.W,y,Lo.D+.05],`Room ${mm(Lo.W)} wide (est.)`);
+ line([Lo.W+.05,y,0],[Lo.W+.05,y,Lo.D],`Living zone ${mm(Lo.D)} deep (est.)`,'soft');
+ if(Lo.coffee.on){const gz=Lo.coffee.zc+.15;const g1=Lo.coffee.x0-Lo.couch.front;line([Lo.couch.front,.25,gz],[Lo.coffee.x0,.25,gz],`${mm(g1)}`,g1<.35||g1>.55?'warn':'');
+  const right=Lo.media.on?Lo.media.front:Lo.W;const g2=right-Lo.coffee.x1;line([Lo.coffee.x1,.25,gz],[right,.25,gz],`walkway ${mm(g2)}`,g2<.6?'bad':g2<.8?'warn':'')}
+ if(Lo.rug.on){const r=Lo.rug;line([r.x0,y,r.z1+.06],[r.x1,y,r.z1+.06],`${mm(r.b)}`,'soft');line([r.x0-.06,y,r.z0],[r.x0-.06,y,r.z1],`rug ${mm(r.a)}`,'soft',.85)}
+ const eye=[.5,1.05,Lo.tv.zc-.45];line(eye,[Lo.W-.09,Lo.tv.yc,Lo.tv.zc-.45],`TV ${(Lo.W-.09-.5).toFixed(1)} m away`,'soft');
+ line([.02,1.02,Lo.couch.z0],[.02,1.02,Lo.couch.z1],`couch ${mm(dims.couchL)}`,'soft',.15);
+ return g}
+
+/* ---------- lighting / evening ---------- */
+function applyLighting(Lo){
+ const W=Lo.W;key.position.set(W/2+1.2,8,Lo.D/2+2.2);key.target.position.set(W/2,0,Lo.D/2);
+ sun.position.set(Lo.slider.x0+Lo.slider.w/2+1.6,3.4,-4.2);sun.target.position.set(W/2,0,1.6);
+ stage.classList.toggle('eve',evening);
+ hemi.intensity=evening?.42:1.6;hemi.color.set(evening?'#7d86b8':'#ffffff');hemi.groundColor.set(evening?'#3a2d24':'#d9c4a2');
+ key.intensity=evening?0:1.05;sun.intensity=evening?0:2.6;
+ lampLights.forEach(l=>l.intensity=evening?(l.isSpotLight?3:2.2):0);
+ emissives.forEach(m=>m.emissiveIntensity=evening?1.1:0);
+ renderer.toneMappingExposure=evening?1.25:1.05;
+}
+
+/* ================================================================
+   CAMERA / VIEW
+   ================================================================ */
+let az=Math.PI/4+.15,pol=.98,anim=null;
+function frame(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);labels.setSize(w,h)}
+const _v=new THREE.Vector3();
+function fit(){const Lo=window._layout;cam.updateMatrixWorld();const asp=view.clientWidth/view.clientHeight;
+ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const zMax=plan?Lo.Dt:Lo.D+.9;
+ for(const x of[-.1,Lo.W+.1])for(const y of[0,plan?0:H])for(const z of[-.1,zMax]){_v.set(x,y,z).applyMatrix4(cam.matrixWorldInverse);x0=Math.min(x0,_v.x);x1=Math.max(x1,_v.x);y0=Math.min(y0,_v.y);y1=Math.max(y1,_v.y)}
+ const m=plan?.35:.25;let w=x1-x0+2*m,h=y1-y0+2*m+.5;if(w/h<asp)w=h*asp;else h=w/asp;const cx=(x0+x1)/2,cy=(y0+y1)/2-.2;
+ Object.assign(cam,{left:cx-w/2,right:cx+w/2,top:cy+h/2,bottom:cy-h/2});cam.updateProjectionMatrix()}
+function placeCam(){const Lo=window._layout;const t=new THREE.Vector3(Lo.W/2,plan?0:.7,plan?Lo.Dt/2:Lo.D/2+.25);controls.target.copy(t);
+ const r=20;cam.position.set(t.x+r*Math.sin(pol)*Math.sin(az),t.y+r*Math.cos(pol),t.z+r*Math.sin(pol)*Math.cos(az));cam.lookAt(t);controls.update()}
+function tweenTo(a,p){const sph=new THREE.Spherical().setFromVector3(cam.position.clone().sub(controls.target));const a0=sph.theta,p0=sph.phi;let da=a-a0;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+ const t0=performance.now();anim=()=>{const k=Math.min(1,(performance.now()-t0)/450),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;az=a0+da*e;pol=p0+(p-p0)*e;placeCam();if(k>=1)anim=null}}
+function updateWalls(){const v=cam.position.clone().sub(controls.target);v.y=0;v.normalize();const top=plan||new THREE.Spherical().setFromVector3(cam.position.clone().sub(controls.target)).phi<.25;
+ for(const k in walls){const wg=walls[k];const ghost=!top&&wg.userData.n.dot(v)>.2;if(wg.userData.ghost===ghost)continue;wg.userData.ghost=ghost;
+  wg.traverse(n=>{if(!n.isMesh)return;if(n.userData.noGhost){n.visible=!ghost;return}const ms=[].concat(n.material);ms.forEach(m=>{if(m.userData.base===undefined)m.userData.base={t:m.transparent,o:m.opacity,d:m.depthWrite};
+   const isWall=wg.userData.mats.includes(m);if(isWall)n.castShadow=!ghost;if(ghost){m.transparent=true;m.opacity=isWall?.14:.6*m.userData.base.o;m.depthWrite=false}else{m.transparent=m.userData.base.t;m.opacity=m.userData.base.o;m.depthWrite=m.userData.base.d}m.needsUpdate=true})})}}
+function loop(){requestAnimationFrame(loop);if(anim)anim();controls.update();fit();updateWalls();renderer.render(scene,cam);labels.render(scene,cam)}
+
+/* ---------- picking ---------- */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),tip=document.getElementById('tip');let down=null;
+function pick(e){const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
+ const hits=ray.intersectObjects(tagged,true);for(const h of hits){let o=h.object;while(o&&!o.userData.info)o=o.parent;if(o&&o.visible)return o}return null}
+renderer.domElement.addEventListener('pointermove',e=>{const o=pick(e);if(o){const r=stage.getBoundingClientRect();tip.style.display='block';tip.style.left=(e.clientX-r.left)+'px';tip.style.top=(e.clientY-r.top)+'px';tip.textContent=o.userData.info;renderer.domElement.style.cursor=o.userData.cat?'pointer':'default'}else{tip.style.display='none';renderer.domElement.style.cursor=''}});
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;const o=pick(e);if(o&&o.userData.cat){const c=document.getElementById('card-'+o.userData.cat);c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1400)}});
+
+/* ================================================================
+   PANEL
+   ================================================================ */
+const $=id=>document.getElementById(id);
+const money=v=>'$'+(Math.round(v)===v?v.toLocaleString('en-NZ'):v.toFixed(2));
+const range=([a,b])=>a===b?money(a):`${money(a)}–${money(b)}`;
+const srcTag={v:'<span class="src">verified</span>',l:'<span class="src list">listings</span>',e:'<span class="src est">estimate</span>'};
+function rugPrice(o){return o.sizes[rugSize]!==undefined?o.sizes[rugSize]:Object.values(o.sizes)[0]}
+function renderCards(){$('cards').innerHTML=CATS.map(c=>`<div class="card" id="card-${c.key}"><header><h3>${c.label}</h3><span class="badge ${c.now?'now':''}">${c.now?'Buy now':'Later · step '+c.phase}</span></header>
+ ${c.note?`<div class="small">${c.note}</div>`:''}<select data-k="${c.key}">${c.options.map(o=>`<option value="${o.id}">${o.name}</option>`).join('')}${c.now?'':'<option value="">— none —</option>'}</select>${c.key==='rug'?'<div class="sizes" id="rugSizes"></div>':''}<div class="info" id="info-${c.key}"></div></div>`).join('');
+ document.querySelectorAll('#cards select').forEach(s=>s.onchange=()=>{sel[s.dataset.k]=s.value;syncPanel();rebuild()})}
+function syncPanel(){CATS.forEach(c=>{const s=document.querySelector(`select[data-k=${c.key}]`);s.value=sel[c.key]||'';const o=opt(c.key);
+ $('info-'+c.key).innerHTML=o?`<p class="why">${o.why}</p><div class="meta"><span><strong>${c.key==='rug'?money(rugPrice(o))+(o.id==='persian'?' (target)':''):range(o.price)}</strong></span>${o.dims?`<span>${o.dims}</span>`:''}${srcTag[o.src]}</div><ul class="where">${o.where.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join('')}</ul>${o.check?`<div class="chk">Check: ${o.check}</div>`:''}`:'<p class="small">Not shown.</p>'});
+ const r=opt('rug');$('rugSizes').innerHTML=Object.keys(r.sizes).map(k=>`<label><input type="radio" name="rs" value="${k}" ${k===(r.sizes[rugSize]!==undefined?rugSize:Object.keys(r.sizes)[0])?'checked':''}>${k.replace('x',' × ')} cm · ${money(r.sizes[k])}</label>`).join('');
+ document.querySelectorAll('input[name=rs]').forEach(i=>i.onchange=()=>{rugSize=i.value;syncPanel();rebuild()})}
+function renderLooks(){$('looks').innerHTML=Object.keys(LOOKS).map(k=>`<button class="btn" data-l="${k}">${k}</button>`).join('');document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{Object.assign(sel,LOOKS[b.dataset.l]);const r=opt('rug');if(r.sizes[rugSize]===undefined)rugSize=Object.keys(r.sizes)[0];syncPanel();rebuild()})}
+function renderBudget(){const r=opt('rug');let lo=0,hi=0;const later=CATS.filter(c=>!c.now&&opt(c.key)).sort((a,b)=>a.phase-b.phase);later.forEach(c=>{lo+=opt(c.key).price[0];hi+=opt(c.key).price[1]});
+ $('budget').innerHTML=`<h3>Budget & buying order</h3><div class="total">Rug now: <b>${money(rugPrice(r))}</b>${r.id==='persian'?' (Trade Me target)':''}</div><div class="total">Everything else, over time: <b>${range([lo,hi].map(Math.round))}</b></div>
+ <ol class="plan small">${later.map(c=>`<li><b>${c.label}</b> — ${opt(c.key).name.split(' — ')[0]} (${range(opt(c.key).price.map(Math.round))})</li>`).join('')}</ol>
+ <p class="small">Order logic: lamp and cushions first (cheap, biggest evening change), then curtains and plant (soften the white box), then side table, coffee table, TV unit, and art last — art is easiest to choose once the colours are in the room.</p>`}
+function renderChecks(Lo){const out=[],mm=v=>Math.round(v*1000).toLocaleString('en-NZ')+' mm';const add=(s,t)=>out.push([s,t]);
+ const ov=Lo.couch.z1-Lo.win.z0;if(ov>.02)add('warn',`Couch end overlaps the tall side window by ${mm(ov)} (the sill is ~300 high, so it only blocks the bottom). Slide the couch toward the slider to reduce this; a 4-seater is the most this wall takes.`);else add('ok','Couch clears the side window.');
+ if(Lo.couch.z0<.35&&Lo.slider.x0<Lo.couch.front)add('warn',`Couch arm is ${mm(Lo.couch.z0)} from the slider glass. That's fine if the left panel is fixed; if it opens, you'll need about 600.`);
+ if(Lo.rug.on){const r=Lo.rug;
+  if(r.x0<=Lo.couch.front-.15)add('ok',`Rug runs ${mm(Lo.couch.front-r.x0)} under the couch, so the front legs sit on it and anchor the zone.`);else add('warn','Rug stops short of the couch legs, so it will float.');
+  const d=dims.couchL-r.a;if(d>.45)add('warn',`Rug is ${mm(d)} shorter than the couch, so it will look undersized. 200 × 290 or larger suits a 4-seater.`);else if(d>0)add('ok',`Rug is ${mm(d)} shorter than the couch, which is acceptable.`);else add('ok',`Rug is ${mm(-d)} longer than the couch, so the proportions are right.`);
+  if(Lo.media.on&&r.x1>Lo.media.front+.02)add('warn',`Rug runs ${mm(r.x1-Lo.media.front)} under the TV unit.`);else if(Lo.media.on)add('ok',`Rug stops ${mm(Lo.media.front-r.x1)} short of the TV unit.`);
+  if(r.z0<.15)add('warn',`Rug comes within ${mm(r.z0)} of the slider. Check that the door track stays clear.`);
+  if(r.z1>Lo.D)add('warn','Rug runs past the living zone into the dining walkway.')}
+ if(Lo.coffee.on){const g=Lo.coffee.x0-Lo.couch.front;add(g>=.35&&g<=.55?'ok':'warn',`Couch to coffee table: ${mm(g)} (ideal 400–500).`);
+  const right=Lo.media.on?Lo.media.front:Lo.W,w=right-Lo.coffee.x1;add(w>=.8?'ok':w>=.6?'warn':'bad',`Walkway past the coffee table: ${mm(w)} (≥800 comfortable).`);
+  const ch=opt('coffee').model.H;add(Math.abs(ch-.43)<=.06?'ok':'warn',`Coffee table height ${mm(ch)} vs seat 460. Within ~50 mm feels right.`)}
+ if(opt('side')){const sh=opt('side').model.H;add(Math.abs(sh-.64)<=.08?'ok':'warn',`Side table ${mm(sh)} vs arm 640. ${sh<.56?'A bit low to reach a cup easily.':'Good reach.'}`)}
+ if(Lo.media.on){if(Lo.media.z1>Lo.door.z0-.02)add('bad','TV unit runs into the doorway.');else add('ok',`TV unit clears the doorway by ${mm(Lo.door.z0-Lo.media.z1)}.`);
+  const gap=(Lo.tv.yc-Lo.tv.h/2)-Lo.media.H;add(gap>.12?'ok':'warn',`TV bottom is ${mm(gap)} above the unit (TV centre at ${mm(Lo.tv.yc)}).`)}
+ const dist=Lo.W-.09-.5,diag=dims.tv*.0254;const ideal=Math.round(dist/2/.0254/5)*5;add(dist/diag>2.2?'warn':'ok',`Viewing distance ${dist.toFixed(1)} m for a ${dims.tv}" TV. ${dist/diag>2.2?`It will look small from the couch; about ${ideal}" suits this distance if you ever replace it.`:'Good match.'}`);
+ if(Lo.art){const g=Lo.hp.y-Lo.art.top;add(g>=.08?'ok':'bad',`Art top is ${mm(g)} below the heat pump.`)}
+ $('checks').innerHTML=out.map(([s,t])=>`<li class="${s}"><b>${s==='ok'?'✓':s==='warn'?'!':'✕'}</b><span>${t}</span></li>`).join('')}
+const DF=[['W','Room width, wall to wall*','m'],['D','Living zone depth*','m'],['couchL','Couch length*','m'],['couchD','Couch depth*','m'],['couchZ','Couch gap from back wall','m']];
+function renderDims(){$('dimsForm').innerHTML=DF.map(([k,l])=>`<label>${l}<input type="number" step="0.05" min="0.1" data-d="${k}" value="${dims[k]}"></label>`).join('')+`<label>TV size<select data-d="tv">${Object.keys(TVS).map(s=>`<option ${+s===dims.tv?'selected':''}>${s}</option>`).join('')}</select></label>`;
+ document.querySelectorAll('[data-d]').forEach(i=>i.onchange=()=>{const v=parseFloat(i.value);if(!isFinite(v))return;dims[i.dataset.d]=v;rebuild();frame()})}
+$('resetDims').onclick=()=>{dims={...DIM0};renderDims();rebuild();frame()};
+
+/* ---------- hash state ---------- */
+function saveHash(){const s=CATS.map(c=>sel[c.key]||'-').join('.')+'~'+rugSize+'~'+['W','D','couchL','couchD','couchZ','tv'].map(k=>dims[k]).join('_');history.replaceState(null,'','#'+s)}
+function loadHash(){try{const [a,b,c]=location.hash.slice(1).split('~');if(!a)return;a.split('.').forEach((v,i)=>{const cat=CATS[i];if(cat&&(v==='-'||cat.options.some(o=>o.id===v)))sel[cat.key]=v==='-'?'':v});if(RUGSZ[b])rugSize=b;
+ if(c){const v=c.split('_').map(Number);['W','D','couchL','couchD','couchZ','tv'].forEach((k,i)=>{if(isFinite(v[i])&&v[i]>0)dims[k]=v[i]})}}catch(e){}}
+
+/* ---------- toolbar ---------- */
+const press=(b,v)=>b.setAttribute('aria-pressed',v);
+$('rotL').onclick=()=>{plan=false;press($('planBtn'),false);tweenTo(az-Math.PI/2,.98)};$('rotR').onclick=()=>{plan=false;press($('planBtn'),false);tweenTo(az+Math.PI/2,.98)};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='q')$('rotL').click();if(e.key==='e')$('rotR').click()});
+$('planBtn').onclick=()=>{plan=!plan;press($('planBtn'),plan);frame();placeCam();tweenTo(plan?0:Math.PI/4+.15,plan?.0001:.98)};
+$('dimBtn').onclick=()=>{showDims=!showDims;press($('dimBtn'),showDims);dimsG.visible=showDims};
+$('eveBtn').onclick=()=>{evening=!evening;press($('eveBtn'),evening);rebuild()};
+$('bareBtn').onclick=()=>{bare=!bare;press($('bareBtn'),bare);rebuild()};
+addEventListener('resize',frame);
+
+loadHash();renderLooks();renderCards();syncPanel();renderDims();rebuild();frame();placeCam();loop();
+window.__planner={scene,cam,controls,sel,dims,rebuild,layout,box3:THREE.Box3};
+</script>
+<script>setTimeout(()=>{if(!window.__planner)document.getElementById('err').style.display='block'},8000)</script>
+</body>
+</html>
