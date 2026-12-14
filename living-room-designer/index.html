@@ -35,10 +35,6 @@ a{color:var(--acc)}
 .looks .btn{background:var(--chip)}
 .box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px;background:#fff}
 .box h3{font-size:15px;margin-bottom:6px}
-.checks{list-style:none;margin:0;padding:0}
-.checks li{display:flex;gap:8px;padding:3px 0;font-size:13px}
-.checks li b{flex:none;width:18px;text-align:center}
-.ok b{color:var(--ok)}.warn b{color:var(--warn)}.bad b{color:var(--bad)}
 .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff;transition:box-shadow .3s,border-color .3s}
 .card.flash{border-color:var(--acc);box-shadow:0 0 0 3px rgba(169,80,44,.18)}
 .card header{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
@@ -93,19 +89,26 @@ details summary{cursor:pointer;font-weight:600}
     <h1>Living room planner</h1>
     <p class="sub">New-build townhouse · eclectic / modern vintage · prices in NZD</p>
     <div class="looks" id="looks"></div>
-    <div class="box"><h3>Fit check</h3><ul class="checks" id="checks"></ul></div>
+    <p class="small" id="lookNote"></p>
+    <p class="small" id="stateNotice" role="status" hidden></p>
     <div id="cards"></div>
+    <div class="card" id="card-toys">
+      <header><h3>Kids' toys</h3><span class="badge">Layout only</span></header>
+      <p class="small">Illustrative sizes, not product recommendations or safety clearances. Positions are measured from the couch wall and slider wall.</p>
+      <div id="toyControls"></div>
+    </div>
     <div class="box" id="budget"></div>
     <div class="box">
       <details id="measure">
-        <summary>Room measurements (estimated — please tape-measure)</summary>
-        <p class="small">No room measurements were available, so these come from calibrating the listing photo against the slider (2500 × 2050 mm). Treat them as ±10%. Measure the four starred values and everything re-plans.</p>
+        <summary>Room measurements (estimated - please tape-measure)</summary>
+        <p class="small">The living zone defaults to 4250 mm wall-to-wall by 4500 mm deep. These are estimates; measure the four starred values and everything re-plans. The rug stays centred in the living zone.</p>
         <div class="grid2" id="dimsForm"></div>
-        <p class="small">Fixed: slider 2500 × 2050 on the back wall; heat pump and tall narrow window on the couch wall; doorway on the TV wall about 2.45 m from the back wall; 2.4 m ceiling. Dining continues beyond the living zone (shown faded, not measured).</p>
-        <button class="btn" id="resetDims">Reset to photo estimate</button>
+        <p class="small">Middle unit: a solid couch wall with a heat pump, no side window; 2.4 m ceiling. Fixed estimates: slider 2500 by 2050 mm on the back wall. On the TV wall, the stair opening spans 100-1100 mm from the back wall and the kitchen-side doorway spans 3600-4420 mm, leaving 2500 mm of solid wall between them. Dining continues beyond the living zone (shown faded, not measured).</p>
+        <button class="btn" id="resetDims">Reset room measurements</button>
       </details>
     </div>
-    <p class="small">Prices checked 14 Dec 2026. <span class="src">verified</span> = loaded the product page or a live index of it. <span class="src list">listings</span> = ranges seen in recent Trade Me listings. <span class="src est">estimate</span> = my estimate, no live price found. Sale prices change — re-check before buying.</p>
+    <p class="small">Rugs, art and curtains researched 15 Dec 2026; other catalogue entries retain their 14 Dec research. <span class="src">verified</span> = product page or live index checked, not delivery-address stock confirmation. <span class="src list">listings</span> = earlier listing ranges. <span class="src est">estimate</span> = a planning allowance or sourcing target, not a current offer. Re-check sales and availability before buying.</p>
+    <p class="small">Rug and art previews are original illustrations of colour, pattern and scale, not reproductions of the linked products or artworks.</p>
   </aside>
 </div>
 
@@ -116,31 +119,31 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 
 /* ================================================================
-   CATALOGUE — real products found 14 Dec 2026
+   CATALOGUE - product links and clearly labelled sourcing allowances
    ================================================================ */
 const TM=q=>`https://www.trademe.co.nz/a/marketplace/search?search_string=${encodeURIComponent(q)}`;
+const IKEA=p=>`https://www.ikea.com/nz/en/p/${p}/`;
+const CURTAIN_SPAN=3.1;
+const BEIGE_SHEER={label:'STENFRÖ beige sheer',width:3,panels:1,price:35.99,url:IKEA('stenfroe-sheer-curtain-1-piece-beige-with-heading-tape-10597711')};
+const TURQUOISE_SHEER={label:'STENFRÖ turquoise sheer',width:1.45,panels:2,price:35.99,url:IKEA('stenfroe-sheer-curtains-1-pair-turquoise-with-heading-tape-10594897')};
 const CATS=[
-{key:'rug',label:'Rug',now:true,phase:1,note:'The one confirmed purchase (~$600).',options:[
- {id:'terra',name:'Ascot Grunge Terra — Furniture World',src:'v',price:[439,439],sizes:{'200x290':439,'160x230':279},
-  why:'Distressed terracotta with a faded vintage medallion. The single best colour bridge between stone grey and light oak, and the cheapest way to get the "worn Persian" look new.',
-  where:[['Furniture World (NZ-wide delivery)','https://furnitureworld.co.nz/products/ascot-grunge-terra-rug']],
-  check:'Shown as 50% off ($878 "was"). Material isn’t stated — ask, and add an underlay (IKEA STOPP FILT 190×280, $29.99).',model:{t:'grunge'}},
- {id:'arc',name:'Archer Arc Rug, Rust — Harvey Norman',src:'v',price:[560,560],sizes:{'200x290':560},
-  why:'Rust and cream 1970s arches — the most "modern vintage" graphic of the lot. Bold enough to carry a white room on its own.',
-  where:[['Harvey Norman','https://www.harveynorman.co.nz/furniture/home-decor/rugs/archer-arc-rug-200-x-290cm-rust.html']],
-  check:'Machine-woven polypropylene: tough and easy to clean, but less soft than wool.',model:{t:'arcs'}},
- {id:'eld',name:'ELDFÅRKE flatweave, brown — IKEA',src:'v',price:[399,399],sizes:{'200x300':399},
-  why:'Tapestry-style floral flatweave in brown, rust and cream. Reads like an old kilim from across the room, and it’s low enough for the slider to glide over.',
-  where:[['IKEA NZ (Sylvia Park or delivered)','https://www.ikea.com/nz/en/p/eldfarke-rug-flatwoven-brown-60635956/']],
-  check:'Mostly jute: lovely texture, but it sheds a bit at first and dislikes water.',model:{t:'tapestry'}},
- {id:'persian',name:'Genuine vintage Persian / Afghan — Trade Me',src:'l',price:[250,900],sizes:{'150x200':600,'200x300':1000},
-  why:'Real hand-knotted wool in madder red and navy. Nothing new matches the depth of colour. At ~$600, a 150×200 is realistic; a true 200×300 is usually $1,000+.',
-  where:[['Trade Me: hand knotted Persian rug',TM('hand knotted persian rug')],['Trade Me: Afghan wool rug',TM('afghan rug hand knotted wool')],['Trade Me: Baluchi rug',TM('baluchi rug')]],
-  check:'Look for knots on the back, wool not viscose, no dye bleed (damp white cloth), no moth damage or pet smell. Budget ~$100 for a wash.',model:{t:'persian'}},
- {id:'layer',name:'Layered: LOHALS jute + small vintage rug on top',src:'v',price:[549,599],sizes:{'200x300':580},
-  why:'The designer trick for a small budget: an IKEA LOHALS jute base ($299, 200×300) sized properly for the 4-seater, with a ~$250–300 vintage piece (Trade Me) layered under the coffee table. Proper scale and real vintage, for under $600.',
-  where:[['IKEA LOHALS 200×300','https://www.ikea.com/nz/en/p/lohals-rug-flatwoven-natural-80277396/'],['Trade Me: small Persian rug',TM('persian rug 150')]],
-  check:'Keep the top rug at least 30 cm smaller than the jute all round.',model:{t:'layer'}},
+{key:'rug',label:'Patterned wool rug',now:true,phase:1,note:'NZ$600-$1,000 for roughly 200 by 300 cm. Prefer wool and character over a smaller bargain or a synthetic imitation.',options:[
+ {id:'persian',name:'Rust & navy Persian wool - second-hand brief',src:'e',target:true,price:[600,1000],sizes:{'200x300':[600,1000]},dims:'Wool pile; modelled at 200 by 300 cm',
+  why:'The strongest starting point: madder red, rust and navy with a substantial border. The pattern brings warmth to the white room, while the darker ground sits comfortably with grey upholstery, green curtains and real teak.',
+  where:[['Trade Me: large Persian wool rugs',TM('persian wool rug 300 200')],['Trade Me: large Afghan wool rugs',TM('afghan wool rug large')]],
+  check:'Sourcing target, not a verified available rug. Ask for fibre content, exact dimensions and reverse-side photos; check moth damage, repairs, smell and colourfastness. Get cleaning, underlay and delivery quotes separately. Do not downsize to meet the budget.',model:{t:'persian',th:.012}},
+ {id:'kilim',name:'Multicolour wool kilim - second-hand brief',src:'e',target:true,price:[600,950],sizes:{'200x300':[600,950]},dims:'Wool flatweave; modelled at 200 by 300 cm',
+  why:'Stepped diamonds in brick, olive, ochre and blue make a more graphic partner for mid-century timber. Choose a multicolour field rather than beige with a token stripe; let the curtain repeat just one colour.',
+  where:[['Trade Me: large wool kilims',TM('wool kilim rug large')],['Trade Me: Turkish wool flatweaves',TM('turkish wool kilim')]],
+  check:'Sourcing target, not current stock. Confirm wool, an approximately 2 by 3 m footprint and sound edges. Flatweave needs a suitable non-slip underlay, especially around the toys; allow separately for cleaning and delivery.',model:{t:'kilim',th:.006}},
+ {id:'anatolian',name:'Blue, rose & tobacco vintage wool - second-hand brief',src:'e',target:true,price:[700,1000],sizes:{'200x300':[700,1000]},dims:'Wool pile required; modelled at 200 by 300 cm',
+  why:'A faded blue field with rose, tobacco and warm cream creates a softer collected look without becoming plain. It works with blue velvet, turquoise sheers and walnut, while the warmer details connect back to the pale floor.',
+  where:[['Trade Me: vintage Turkish wool rugs',TM('vintage turkish wool rug large')],['Trade Me: blue Persian wool rugs',TM('blue persian wool rug')]],
+  check:'Sourcing target, not a current listing. Reject printed polyester and heavily over-dyed or threadbare examples. Verify fibres, repairs and actual size; cleaning, underlay and delivery are additional.',model:{t:'anatolian',th:.01}},
+ {id:'hughes',name:'Hughes wool check, 200 by 300 cm - Loft',src:'v',price:[899,899],sizes:{'200x300':[899,899]},dims:'Listed as wool; percentage not published',
+  why:'The quieter alternative: a repeating narrow brown check rather than a plain neutral. It shows off teak and walnut grain and leaves room for more colourful art. Choose one of the vintage briefs if you want the rug itself to be the statement.',
+  where:[['Loft: Hughes wool rug, 200 by 300 cm','https://loftfurniture.co.nz/products/hughes-wool-rug-200x300cm']],
+  check:'The checked product page lists $899 on sale, size 200 by 300 cm and material wool, but not a fibre percentage. Confirm composition before ordering. Delivery and underlay are extra; re-check the sale and stock.',model:{t:'check',th:.012}},
 ]},
 {key:'coffee',label:'Coffee table',phase:4,options:[
  {id:'amara',name:'Amara oval, walnut — Mocka',src:'v',price:[549.99,549.99],dims:'1200 × 600 × 450',
@@ -190,32 +193,47 @@ const CATS=[
   why:'Clean, quiet walnut-effect bench. Lets the rug and art do the talking.',
   where:[['IKEA NZ','https://www.ikea.com/nz/en/cat/tv-media-furniture-10475/']],check:'Price from a November listing. A shorter 1200 suits the 46" TV.',model:{t:'besta',L:1.2,D:.42,H:.48}},
 ]},
-{key:'art',label:'Above the couch',phase:6,note:'The heat pump sits above the couch, so art must be ≤ ~900 mm tall.',options:[
- {id:'rail',name:'Trio of NZ Railways tourism prints',src:'v',price:[250,600],dims:'3 × A2 framed ≈ 1650 × 680',
-  why:'Art-deco NZ travel posters (Milford, Rotorua, Mt Cook, etc.) are the most NZ-specific vintage you can hang. Three in a row spans the 2.7 m couch without crowding the heat pump.',
-  where:[['The Fantail House (A4 $35 – A1 $125)','https://www.thefantailhouse.co.nz/products/vintage-prints-new-zealand-tourism'],['Fishmob (A3 $49, framed A2 to $392)','https://fishmob.co.nz/collections/vintage-art-prints']],check:'Cheapest route: unframed A2 prints plus oak frames.',model:{t:'posters'}},
- {id:'papa',name:'One large Te Papa poster print (landscape)',src:'e',price:[150,350],dims:'≈ 1000 × 580',
-  why:'Te Papa holds 1930s NZ Railways originals (e.g. "Christchurch" GH015812, 1006×582) — already landscape-shaped for under a heat pump. Order the image, then print and frame locally.',
-  where:[['Te Papa: Christchurch poster','https://collections.tepapa.govt.nz/object/212473'],['How to buy/licence','https://www.tepapa.govt.nz/about/media-sales-and-licensing/license-images']],check:'Check each image’s rights statement before ordering. Price is my estimate for print plus frame.',model:{t:'papa'}},
- {id:'oil',name:'Vintage NZ oil landscape + picture light',src:'l',price:[65,465],dims:'≈ 1150 × 750 framed',
-  why:'A gilt-framed op-shop landscape is quintessential eclectic. Add a brass picture light and it becomes the evening focal point.',
-  where:[['Trade Me: NZ oil painting landscape',TM('oil painting nz landscape')],['Trade Me: framed landscape',TM('framed landscape painting')]],check:'Framed height ≤900; check the wire and backing for mould.',model:{t:'oil'}},
- {id:'crown',name:'Crown Lynn wall vases + plates cluster',src:'l',price:[100,300],dims:'≈ 1500 × 750 cluster',
-  why:'Crown Lynn and Temuka wall vases and plates hung as a cluster: cheap, collectable and very New Zealand.',
-  where:[['Trade Me: Crown Lynn wall vase',TM('crown lynn wall vase')],['Trade Me: Temuka pottery',TM('temuka pottery')]],check:'Wall vases ~$10–45 each. Use proper plate hangers.',model:{t:'plates'}},
+{key:'art',label:'Art & timber frames',phase:6,note:'NZ$250-$600 including framing. These are sourcing briefs and total allowances, not quotes for an illustrated artwork. Keep the complete frame and any light below the heat pump.',options:[
+ {id:'botanical',name:'Vintage botanical pair + oak frames',src:'e',price:[250,450],dims:'Preview: two 500 by 650 mm outer frames',
+  why:'Leafy greens, warm paper and oak grain soften the wall without competing with a Persian rug. A related pair feels collected but calmer than a wall of unrelated small pictures.',
+  where:[['Trade Me: vintage botanical prints',TM('vintage botanical prints')]],
+  check:'Allowance includes both prints, mounts and timber frames, not a verified listing. Buy original vintage sheets or licensed prints; avoid tiny reproductions enlarged beyond their resolution. Confirm the outer frame dimensions.',model:{t:'botanical',frame:'oak',w:.5,h:.65,count:2}},
+ {id:'abstract',name:'Colourful NZ abstract + walnut frame',src:'e',price:[350,600],dims:'Preview: 1000 by 650 mm outer frame',
+  why:'One substantial colour-and-shape piece can connect olive curtains, rust cushions and warm teak without making the room look like a matched set. Look for painterly shapes and some quiet space rather than another detailed pattern.',
+  where:[['Lucy Davidson: abstract prints and paintings','https://endemicworld.com/collections/lucy-davidson']],
+  check:'Print plus visible-grain walnut framing allowance, not a retailer quote. The collection includes much dearer originals: select a landscape-format print and get a size-specific framed quote. Preview is an original layout illustration, not a Lucy Davidson artwork.',model:{t:'abstract',frame:'walnut',w:1,h:.65,count:1}},
+ {id:'graphic',name:'Mid-century graphic pair + walnut frames',src:'e',price:[300,550],dims:'Preview: two 480 by 620 mm outer frames',
+  why:'Ochre, petrol-blue and terracotta shapes give the walnut furniture a mid-century partner. A narrow timber frame and warm mount keep graphic art from feeling stark against white paint.',
+  where:[['endemicworld: art print collection','https://endemicworld.com/collections/nz-art-prints-and-posters']],
+  check:'Allowance includes two licensed prints, mounts and frames. Source a pair with complementary colours, not copied designer artwork. Confirm the actual print and frame prices; the preview is illustrative.',model:{t:'graphic',frame:'walnut',w:.48,h:.62,count:2}},
+ {id:'landscape',name:'Contemporary NZ landscape + oak frame',src:'e',price:[300,600],dims:'Preview: 950 by 650 mm outer frame',
+  why:'A colour-rich, abstracted landscape is a bridge between modern vintage and eclectic taste. Blue-green distance and warm foreground tones suit both the Persian and softer blue/rose rug directions.',
+  where:[['Jen Sievers: contemporary landscape prints','https://endemicworld.com/collections/jen-sievers']],
+  check:'Print and oak frame allowance, not the small-print starting price or a framed quote. Choose a landscape-format work and confirm its outer dimensions. The preview does not reproduce an artist work.',model:{t:'landscape',frame:'oak',w:.95,h:.65,count:1}},
+ {id:'oil',name:'Vintage oil landscape + timber frame & brass light',src:'e',price:[250,600],dims:'Preview: 1150 by 750 mm frame, plus light',
+  why:'A second-hand landscape brings age and a slightly unexpected note to the clean room. Dark visible-grain timber and a small brass picture light work with the teak rather than adding another painted white object.',
+  where:[['Trade Me: framed NZ oil landscapes',TM('framed nz oil painting landscape')]],
+  check:'Total sourcing allowance includes an existing timber frame and a picture light; no specific listing is verified. Check mould, hanging hardware and the complete light/frame clearance below the heat pump.',model:{t:'oil'}},
 ]},
-{key:'curtain',label:'Curtains',phase:3,note:'The biggest softener for a white box — and the slider is the largest surface in the room.',options:[
- {id:'kmart',name:'Sicily S-fold sheer, natural — Kmart (×2)',src:'v',price:[72,72],dims:'2 × 240 × 250 cm',
-  why:'Floor-to-ceiling sheers on a ceiling track make the room feel taller and softer for very little money.',
-  where:[['Kmart NZ','https://www.kmart.co.nz/category/home-and-living/curtains-and-rods/']],check:'Needs an S-fold track (extra cost). Hem to suit the ceiling track.',model:{t:'sheer',c:'#efe6d6'}},
- {id:'rylee',name:'Gummerson Rylee sheer S-fold, chalk — Spotlight (×2)',src:'v',price:[288,480],dims:'2 × 250 × 250 cm',
-  why:'Heavier, better-draping linen-look sheer. The upgrade if the Kmart ones look thin.',
-  where:[['Spotlight NZ','https://www.spotlightstores.com/en-nz/p/gummerson-rylee-sheer-s-fold-curtains/80690943']],check:'$144 each for VIP members, $240 standard.',model:{t:'sheer',c:'#f3eee6'}},
- {id:'forest',name:'Sheer + forest green blockout (double)',src:'v',price:[166,166],dims:'sheers + 2 × 240 × 213',
-  why:'A bottle-green outer curtain adds a big block of deep colour against white — great with rust and brass — and helps at night.',
-  where:[['Kmart Sicily sheer + Monaco Forest','https://www.kmart.co.nz/category/home-and-living/curtains-and-rods/']],check:'Monaco is eyelet and 213 long: hang it from a rod just above the frame.',model:{t:'double',c:'#efe6d6',c2:'#3c5a43'}},
+{key:'curtain',label:'Coloured curtains & sheers',phase:3,note:'IKEA NZ combinations for a 3100 mm track over the 2500 mm slider. Allow roughly NZ$300-$700 for fabric; a lower verified total is welcome. Hardware, hemming, delivery and fitting are extra.',options:[
+ {id:'forest',name:'MAJGULL forest blockout + beige sheers - IKEA',src:'v',
+  why:'Deep green is the most direct way to give the white room depth. Beige sheers soften the daylight; forest outer curtains repeat the greens in the rug and plants without hiding the warm timber.',
+  layers:[{label:'MAJGULL dark-green blockout',width:1.45,panels:2,price:79.99,url:IKEA('majgull-block-out-curtains-1-pair-dark-green-with-heading-tape-30586028')},BEIGE_SHEER],
+  check:'Outer: polyester blockout. Sheer: recycled polyester. A 250 cm drop needs hemming for the 2.4 m ceiling; measure after fitting the track. Use two parallel tracks and confirm stack-back space; do not obstruct the stair opening.',model:{c:'#e8dfcd',c2:'#294935',opacity:1}},
+ {id:'olive',name:'DYTÅG grey-green linen + beige sheers - IKEA',src:'v',
+  why:'Grey-green linen gives the room softer, more textured colour. It is particularly good with honest teak grain and a multicolour kilim, keeping the vintage influence relaxed rather than theatrical.',
+  layers:[{label:'DYTÅG grey-green linen',width:1.45,panels:2,price:159,url:IKEA('dytag-curtains-1-pair-grey-green-with-heading-tape-20552892')},BEIGE_SHEER],
+  check:'Outer: 100% linen, light filtering, not blockout. Sheer: recycled polyester. Extra lining is not included. Hem the 250 cm drops after measuring; allow for the stated shrinkage and keep both tracks clear of the stair entrance.',model:{c:'#e8dfcd',c2:'#6b7651',opacity:.88}},
+ {id:'blue',name:'SANELA blue velvet + turquoise sheers - IKEA',src:'v',
+  why:'Dark-blue cotton velvet and turquoise sheers create a blue-green colour story with walnut and a blue/rust rug. The combination is colourful without pretending IKEA sells this velvet in petrol teal.',
+  layers:[{label:'SANELA dark-blue velvet',width:1.4,panels:2,price:129,url:IKEA('sanela-curtains-1-pair-dark-blue-with-heading-tape-20591407')},TURQUOISE_SHEER],
+  check:'Outer: 100% cotton velvet, room darkening rather than certified blockout. The turquoise layer is sheer, not privacy lining. Hem the 250 cm drops; tracks, gliders, hooks and fitting are not included.',model:{c:'#83bbb5',c2:'#253e56',opacity:1}},
+ {id:'cocoa',name:'SANELA cocoa velvet + beige sheers - IKEA',src:'v',
+  why:'A warm brown velvet alternative for a busier rug and colourful art. Cocoa sits naturally with teak, ochre and rust while keeping the pale floor visible. This is the verified dark-brown colour, not a claimed rust variant.',
+  layers:[{label:'SANELA dark-brown velvet',width:1.4,panels:2,price:129,url:IKEA('sanela-curtains-1-pair-dark-brown-with-heading-tape-90632112')},BEIGE_SHEER],
+  check:'Outer: 100% cotton velvet, room darkening. Sheer: recycled polyester. Hem the 250 cm drops; confirm the whole installation and delivery cost separately before ordering.',model:{c:'#e8dfcd',c2:'#684936',opacity:1}},
 ]},
-{key:'plant',label:'Window corner',phase:3,note:'The 450 mm strip between the slider and the TV wall.',options:[
+{key:'plant',label:'Plant',phase:3,note:'Placed towards the dining end, clear of the stair opening and kitchen-side doorway.',options:[
  {id:'kentia',name:'Kentia palm, ~1.2 m — City Jungle',src:'v',price:[210,279],dims:'~1200–1500 tall',
   why:'Soft, arching, low-light tolerant. The classic 1970s living-room palm.',
   where:[['City Jungle','https://cityjungle.co.nz/products/kentia-palm-large-indoor-plant'],['The Interiors Barn (1.5 m)','https://theinteriorsbarn.co.nz/products/kentia-palm-potted-1-5m']],check:'Pot it in a vintage Crown Lynn planter (Trade Me, $60–99).',model:{t:'kentia',pot:'basket'}},
@@ -250,25 +268,37 @@ const CATS=[
 ]},
 ];
 const LOOKS={
- 'Terracotta & teak':{rug:'terra',coffee:'teak',lamp:'oken',side:'piper',media:'vteak',art:'rail',curtain:'kmart',plant:'kentia',soft:'rust',style:'clynn'},
- '70s arches':{rug:'arc',coffee:'stock',lamp:'strand',side:'trav',media:'noosa',art:'crown',curtain:'forest',plant:'bop',soft:'ochre',style:'vinyl'},
- 'Collected vintage':{rug:'persian',coffee:'amara',lamp:'brass',side:'ugg',media:'vteak',art:'oil',curtain:'rylee',plant:'fig',soft:'blanket',style:'books'},
- 'Thrifty':{rug:'layer',coffee:'stock',lamp:'strand',side:'trav',media:'noosa',art:'papa',curtain:'kmart',plant:'bop',soft:'ochre',style:'books'},
+ 'Forest & Persian':{rug:'persian',coffee:'teak',lamp:'oken',side:'piper',media:'vteak',art:'botanical',curtain:'forest',plant:'kentia',soft:'rust',style:'clynn'},
+ 'Olive & Teak':{rug:'kilim',coffee:'teak',lamp:'strand',side:'piper',media:'vteak',art:'abstract',curtain:'olive',plant:'fig',soft:'ochre',style:'books'},
+ 'Teal & Walnut':{rug:'anatolian',coffee:'amara',lamp:'brass',side:'ugg',media:'besta',art:'graphic',curtain:'blue',plant:'kentia',soft:'blanket',style:'vinyl'},
+ 'Collected Colour':{rug:'persian',coffee:'teak',lamp:'brass',side:'ugg',media:'vteak',art:'landscape',curtain:'cocoa',plant:'bop',soft:'ochre',style:'books'},
 };
+const LOOK_NOTES={
+ 'Forest & Persian':'Rust and navy wool, forest curtains and visible teak grain. Botanical art gives the patterned rug some breathing room.',
+ 'Olive & Teak':'A graphic wool kilim, olive linen and warm teak. One colourful abstract keeps this relaxed rather than a period-room recreation.',
+ 'Teal & Walnut':'Blue velvet and turquoise sheers with a blue/rose rug and walnut. Graphic art and pottery add personality without another large pattern.',
+ 'Collected Colour':'A richly patterned Persian, cocoa velvet and aged teak with colourful landscape art, books and ochre textiles.',
+};
+const LEGACY_OPTIONS={rug:{terra:'persian',arc:'kilim',eld:'kilim',layer:'persian'},art:{rail:'graphic',papa:'landscape',crown:'botanical'},curtain:{kmart:'forest',rylee:'olive'}};
 
 /* ================================================================
-   ROOM (metres) — estimated from listing photo, calibrated on the slider
+   ROOM (metres) - estimated dimensions for the middle unit
    x: back wall, left wall = 0 → right wall = W
    z: from back (window) wall toward dining
    ================================================================ */
-const DIM0={W:3.35,D:3.5,couchL:2.7,couchD:.98,couchZ:.2,tv:46};
+const DIM0={W:4.25,D:4.5,couchL:2.7,couchD:.98,couchZ:.2,tv:46};
 const TVS={40:{w:.92,h:.54},46:{w:1.06,h:.62},50:{w:1.13,h:.66},55:{w:1.24,h:.72}};
 const RUGSZ={'160x230':[1.6,2.3],'150x200':[1.5,2],'200x290':[2,2.9],'200x300':[2,3]};
 const H=2.4;
 let dims={...DIM0};
 let sel={};CATS.forEach(c=>sel[c.key]=c.options[0].id);
-let rugSize='200x290';
-Object.assign(sel,LOOKS['Terracotta & teak']);
+let rugSize='200x300';
+Object.assign(sel,LOOKS['Forest & Persian']);
+const TOYS=[
+ {key:'triangle',label:'Climbing triangle',w:.72,d:.8,h:.8},
+ {key:'train',label:'Circular train track',w:.9,d:.9,h:.09},
+];
+let toys=Object.fromEntries(TOYS.map(t=>[t.key,{visible:true,x:null,z:null}]));
 
 /* ---------- helpers ---------- */
 function rng(s){let a=s>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -334,50 +364,35 @@ function persianDraw(p,seed=11){return(x,w,h)=>{const R=rng(seed);
   for(let i=0;i<900;i++){x.fillStyle=`rgba(245,230,210,${R()*.18})`;x.fillRect(R()*w,R()*h,4+R()*60,1+R()*2)}}}}
 const RUGDRAW={
  persian:persianDraw({guard:'#e8dcc3',border:'#1f2c4a',accent:'#c89a4a',field:'#8f2f22',motif:'#a6402c',small:'rgba(30,40,70,.35)'}),
- grunge:persianDraw({guard:'#e9d7c0',border:'#b0664a',accent:'#d9b08f',field:'#c47a57',motif:'#9a4e36',small:'rgba(120,60,40,.25)',wear:16},5),
- arcs:(x,w,h)=>{const R=rng(4);x.fillStyle='#ead9be';x.fillRect(0,0,w,h);const cols=['#9c3f22','#c4693a','#d9a066','#ead9be'];
-  const cell=w/2;for(let j=0;j<Math.ceil(h/cell)+1;j++)for(let i=0;i<2;i++){const cx=i*cell+cell/2,cy=j*cell+cell*.85;for(let k=0;k<4;k++){x.fillStyle=cols[k];x.beginPath();x.arc(cx,cy,cell*.46*(1-k*.22),Math.PI,0);x.fill()}}
-  x.strokeStyle='#9c3f22';x.lineWidth=w*.03;x.strokeRect(w*.03,w*.03,w-w*.06,h-w*.06);noise(x,w,h,.1,R,8000)},
- tapestry:(x,w,h)=>{const R=rng(8);x.fillStyle='#6d4a33';x.fillRect(0,0,w,h);x.fillStyle='#e0cfae';const b=w*.09;x.fillRect(b,b,w-2*b,h-2*b);x.fillStyle='#7a5238';x.fillRect(b*1.3,b*1.3,w-2.6*b,h-2.6*b);
-  const fl=(cx,cy,r,c1,c2)=>{for(let i=0;i<6;i++){const a=i/6*Math.PI*2;x.fillStyle=c1;x.beginPath();x.ellipse(cx+Math.cos(a)*r*.55,cy+Math.sin(a)*r*.55,r*.45,r*.25,a,0,7);x.fill()}x.fillStyle=c2;x.beginPath();x.arc(cx,cy,r*.3,0,7);x.fill()};
-  for(let i=0;i<70;i++){const cx=b*1.5+R()*(w-3*b),cy=b*1.5+R()*(h-3*b);x.strokeStyle='#5f6b3a';x.lineWidth=3;x.beginPath();x.moveTo(cx,cy);x.quadraticCurveTo(cx+30*(R()-.5),cy+40,cx+60*(R()-.5),cy+80);x.stroke();fl(cx,cy,10+R()*22,['#b4532e','#d39a56','#e8d7b6','#9a3b2a'][i%4],'#3a2a20')}
-  for(let i=0;i<20;i++)fl(b/2,(i+.5)*h/20,b*.35,'#d39a56','#3a2a20');for(let i=0;i<20;i++)fl(w-b/2,(i+.5)*h/20,b*.35,'#d39a56','#3a2a20');
-  for(let y=0;y<h;y+=3){x.fillStyle=`rgba(0,0,0,${R()*.06})`;x.fillRect(0,y,w,1)}noise(x,w,h,.12,R,6000,'255,240,210')},
- jute:(x,w,h)=>{const R=rng(2);x.fillStyle='#c8a774';x.fillRect(0,0,w,h);for(let j=0;j<h;j+=8)for(let i=0;i<w;i+=8){const v=R()*30-15;x.fillStyle=`rgb(${190+v|0},${157+v|0},${104+v|0})`;((i+j)/8)%2?x.fillRect(i,j,8,3):x.fillRect(i,j,3,8)}
-  noise(x,w,h,.15,R,6000)},
+ anatolian:persianDraw({guard:'#ded0b6',border:'#976759',accent:'#c19b6b',field:'#557779',motif:'#d3b49b',small:'rgba(225,200,170,.5)',wear:8},5),
+ kilim:(x,w,h)=>{const R=rng(8),cols=['#9c462e','#526544','#c19742','#355b65'];x.fillStyle='#ddcba6';x.fillRect(0,0,w,h);
+  const b=w*.09;x.fillStyle='#66372c';x.fillRect(b,b,w-2*b,h-2*b);
+  for(let row=0;row<5;row++)for(let col=0;col<2;col++){const cx=w*(.3+col*.4),cy=h*(.12+row*.19);
+   stepDiamond(x,cx,cy,8,w*.017,cols[(row+col)%4]);stepDiamond(x,cx,cy,5,w*.017,'#dec49a');stepDiamond(x,cx,cy,3,w*.017,cols[(row+col+2)%4])}
+  noise(x,w,h,.13,R,8000,'240,220,180')},
+ check:(x,w,h)=>{const R=rng(2);x.fillStyle='#aa8b6a';x.fillRect(0,0,w,h);
+  for(let i=0;i<w;i+=w/13){x.fillStyle='#70543e';x.fillRect(i,0,w*.012,h);x.fillStyle='#d2b99a';x.fillRect(i+w*.017,0,w*.006,h)}
+  for(let j=0;j<h;j+=h/19){x.fillStyle='#70543e';x.fillRect(0,j,w,h*.008);x.fillStyle='#d2b99a';x.fillRect(0,j+h*.012,w,h*.004)}
+  noise(x,w,h,.13,R,8000)},
 };
 function rugTex(t,a,b){return ctex(`rug-${t}-${a}x${b}`,Math.round(1024*b/a),1024,RUGDRAW[t])}
 const fringeTex=()=>ctex('fringe',256,32,(x,w,h)=>{x.clearRect(0,0,w,h);for(let i=0;i<w;i+=4){x.fillStyle='#efe4cf';x.fillRect(i,0,2,h-Math.random()*6)}},{wrap:true});
 
-/* ---------- posters / art ---------- */
-function posterDraw(v){return(x,w,h)=>{const P=[
- {sky:['#f2b45a','#f7dfa6'],far:'#5d7f95',mid:'#2f5367',near:'#1f3a2c',water:'#3f7290',title:'MILFORD SOUND'},
- {sky:['#e98a4f','#f5cf8f'],far:'#a2503a',mid:'#6d3427',near:'#2f2a1f',water:'#d98a58',title:'ROTORUA'},
- {sky:['#8fc4d6','#e9f0e4'],far:'#f4f4ee',mid:'#6f8fa0',near:'#3f5a3c',water:'#5f93a6',title:'AORAKI · MT COOK'},
- {sky:['#c9d9cf','#f1e6c7'],far:'#7c9a8a',mid:'#41634f',near:'#25382c',water:'#6a9aa5',title:'CHRISTCHURCH'}][v];
- x.fillStyle='#f3ead8';x.fillRect(0,0,w,h);const m=w*.06,ih=h*.78;
- const g=x.createLinearGradient(0,m,0,ih);g.addColorStop(0,P.sky[0]);g.addColorStop(1,P.sky[1]);x.fillStyle=g;x.fillRect(m,m,w-2*m,ih-m);
- x.save();x.beginPath();x.rect(m,m,w-2*m,ih-m);x.clip();
- x.fillStyle='rgba(255,255,255,.25)';for(let i=0;i<12;i++){x.beginPath();x.moveTo(w*.7,ih*.38);x.arc(w*.7,ih*.38,w,i*.26,i*.26+.12);x.fill()}
- const peaks=(base,amp,c,n,seed)=>{const R=rng(seed);x.fillStyle=c;x.beginPath();x.moveTo(m,ih);let px=m;x.lineTo(m,base);while(px<w-m){px+=w/n*(0.6+R()*.8);x.lineTo(px-w/n*.3,base-amp*(.5+R()*.5));x.lineTo(px,base)}x.lineTo(w,ih);x.fill()};
- peaks(ih*.55,ih*.35,P.far,4,v+1);if(v===2){x.fillStyle='#fff';peaks(ih*.48,ih*.25,'#ffffff',4,v+1)}
- peaks(ih*.68,ih*.22,P.mid,5,v+7);x.fillStyle=P.water;x.fillRect(m,ih*.72,w-2*m,ih*.28);
- x.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<10;i++)x.fillRect(m+i*w*.09,ih*.76+i%3*ih*.05,w*.05,2);
- x.fillStyle=P.near;x.beginPath();x.moveTo(m,ih);x.lineTo(m,ih*.6);x.quadraticCurveTo(w*.25,ih*.7,w*.35,ih);x.fill();
- x.strokeStyle=P.near;x.lineWidth=w*.012;for(let i=0;i<7;i++){x.beginPath();x.moveTo(m+w*.08,ih*.98);x.quadraticCurveTo(m+w*.02+i*w*.04,ih*.55,m+i*w*.05,ih*.42+i*ih*.02);x.stroke()}
- x.restore();
- x.fillStyle='#2a2420';x.font=`700 ${h*.06}px Futura,"Avenir Next Condensed","Arial Narrow",sans-serif`;x.textAlign='center';x.fillText('NEW ZEALAND',w/2,ih+h*.085);
- x.fillStyle='#a5452a';x.font=`700 ${h*.042}px Futura,"Avenir Next Condensed","Arial Narrow",sans-serif`;x.fillText(P.title,w/2,ih+h*.15);
- x.fillStyle='#6b5d50';x.font=`${h*.022}px Futura,"Avenir Next",sans-serif`;x.fillText('N.Z. GOVERNMENT RAILWAYS',w/2,ih+h*.195)}}
+/* ---------- original illustrative art ---------- */
+function artDraw(t,v){return(x,w,h)=>{const R=rng(17+v);x.fillStyle='#eaddc4';x.fillRect(0,0,w,h);
+ const colours=['#a45438','#426b65','#bd943e','#334c58'];
+ if(t==='botanical'){x.strokeStyle='#586346';x.lineWidth=w*.012;x.beginPath();x.moveTo(w*.5,h*.92);x.quadraticCurveTo(w*.35,h*.5,w*.58,h*.12);x.stroke();
+  for(let i=0;i<9;i++){const y=h*(.2+i*.075),s=i%2?1:-1;x.fillStyle=i%3?'#5c704c':'#88906a';x.beginPath();x.ellipse(w*.48+s*w*.13,y,w*.18,h*.035,s*.5,0,7);x.fill()}}
+ else if(t==='landscape'){x.fillStyle='#c39546';x.beginPath();x.arc(w*.72,h*.24,h*.09,0,7);x.fill();
+  for(const [y,c] of[[.48,'#92a7a0'],[.62,'#537773'],[.77,'#3c5b61'],[.9,'#a85e42']]){x.fillStyle=c;x.beginPath();x.moveTo(0,h);x.lineTo(0,h*y);x.bezierCurveTo(w*.25,h*(y-.24),w*.48,h*(y+.17),w,h*(y-.08));x.lineTo(w,h);x.fill()}}
+ else if(t==='graphic'){for(let i=0;i<3;i++){x.fillStyle=colours[(i+v)%4];x.beginPath();x.arc(w*.5,h*(.27+i*.25),w*.34,Math.PI,0);x.lineTo(w*.84,h*(.35+i*.25));x.lineTo(w*.16,h*(.35+i*.25));x.fill()}}
+ else{for(let i=0;i<5;i++){x.fillStyle=colours[i%4];const px=w*(.08+R()*.55),py=h*(.08+R()*.55);x.beginPath();x.moveTo(px,py);x.bezierCurveTo(px+w*.45,py-h*.15,px+w*.38,py+h*.36,px+w*.15,py+h*.4);x.bezierCurveTo(px-w*.16,py+h*.3,px-w*.12,py+h*.08,px,py);x.fill()}}
+ noise(x,w,h,.04,R,2000)}}
 const oilDraw=(x,w,h)=>{const R=rng(21);const g=x.createLinearGradient(0,0,0,h*.6);g.addColorStop(0,'#8fa6b4');g.addColorStop(1,'#e8d9b8');x.fillStyle=g;x.fillRect(0,0,w,h);
  for(let i=0;i<40;i++){x.fillStyle=`rgba(255,250,235,${.2+R()*.3})`;x.beginPath();x.ellipse(R()*w,R()*h*.35,20+R()*50,8+R()*14,0,0,7);x.fill()}
  const hill=(y,c,a)=>{x.fillStyle=c;x.beginPath();x.moveTo(0,h);x.lineTo(0,y);for(let t=0;t<=w;t+=20)x.lineTo(t,y-Math.sin(t/w*Math.PI*a+y)*h*.08);x.lineTo(w,h);x.fill()};
  hill(h*.48,'#7b8f8a',2);hill(h*.6,'#6a7a4a',3);x.fillStyle='#5b84a0';x.fillRect(0,h*.68,w,h*.1);hill(h*.8,'#7d6a3a',2.5);hill(h*.9,'#4f5a30',4);
  for(let i=0;i<3500;i++){const px=R()*w,py=R()*h;const d=x.getImageData(px|0,py|0,1,1).data;x.fillStyle=`rgba(${d[0]+(R()*40-20)},${d[1]+(R()*40-20)},${d[2]+(R()*40-20)},.7)`;x.fillRect(px,py,3+R()*7,1.5+R()*2)}};
-function plateDraw(v){return(x,w,h)=>{const P=[['#efe6d2','#2f5d62','#2f5d62'],['#e9dcc0','#a5532f','#c08a2b'],['#5f7c58','#46613f','#e6dcc2'],['#efe6d2','#6b4a2f','#a5532f'],['#c08a2b','#8a6420','#efe2c0']][v];
- x.fillStyle=P[0];x.fillRect(0,0,w,h);x.strokeStyle=P[1];x.lineWidth=w*.05;x.beginPath();x.arc(w/2,h/2,w*.44,0,7);x.stroke();x.lineWidth=w*.015;x.beginPath();x.arc(w/2,h/2,w*.36,0,7);x.stroke();
- x.fillStyle=P[2];if(v===0||v===3)for(let i=0;i<8;i++){const a=i/8*Math.PI*2;x.beginPath();x.ellipse(w/2+Math.cos(a)*w*.13,h/2+Math.sin(a)*h*.13,w*.08,w*.03,a,0,7);x.fill()}
- else{const R=rng(v);for(let i=0;i<300;i++){x.fillStyle=`rgba(40,30,20,${R()*.4})`;x.fillRect(R()*w,R()*h,2,2)}}}}
 const outsideDraw=(eve)=>(x,w,h)=>{const R=rng(5);const g=x.createLinearGradient(0,0,0,h*.6);
  if(eve){g.addColorStop(0,'#141c36');g.addColorStop(1,'#3d3f66')}else{g.addColorStop(0,'#8ec3df');g.addColorStop(1,'#e3eef0')}
  x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -386,8 +401,6 @@ const outsideDraw=(eve)=>(x,w,h)=>{const R=rng(5);const g=x.createLinearGradient
  for(let i=0;i<6;i++){const hx=R()*w,hy=h*.5+R()*h*.06;x.fillStyle=eve?'#222838':'#e9e6df';x.fillRect(hx,hy,w*.08,h*.05);x.fillStyle=eve?'#1a1f2c':'#4c5360';x.beginPath();x.moveTo(hx-5,hy);x.lineTo(hx+w*.04,hy-h*.03);x.lineTo(hx+w*.08+5,hy);x.fill();if(eve){x.fillStyle='#ffcf7a';x.fillRect(hx+w*.02,hy+h*.015,w*.015,h*.015)}}
  x.fillStyle=eve?'#1c1b1d':'#8d877d';x.fillRect(0,h*.9,w,h*.1);
  const top=h*.52;x.fillStyle=eve?'#0f0f12':'#3b3833';x.fillRect(0,top,w,h*.025);for(let i=0;i<w;i+=w/30)x.fillRect(i,top,w/30*.55,h*.9-top)};
-const neighbourDraw=(eve)=>(x,w,h)=>{x.fillStyle=eve?'#1b2030':'#e8ebea';x.fillRect(0,0,w,h);x.fillStyle=eve?'#232a3c':'#d5dadb';for(let y=0;y<h;y+=h/22)x.fillRect(0,y,w,2);
- x.fillStyle=eve?'#10141c':'#40504a';x.fillRect(0,h*.7,w,h*.3)};
 
 /* ================================================================
    THREE SETUP
@@ -409,41 +422,48 @@ Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.1,far:30}
 let room=null,items=null,dimsG=null,lampLights=[],emissives=[],walls={};
 let evening=false,plan=false,showDims=false,bare=false;
 
-function dispose(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)[].concat(n.material).forEach(m=>m.dispose())})}
+function dispose(o){o.traverse(n=>{if(n.isCSS2DObject)n.element.remove();if(n.geometry)n.geometry.dispose();if(n.material)[].concat(n.material).forEach(m=>m.dispose())})}
 
 /* ---------- layout (all derived from dims + selections) ---------- */
 function opt(k){const c=CATS.find(c=>c.key===k);return c.options.find(o=>o.id===sel[k])||null}
+function curtainPlan(o){const layers=o.layers.map(layer=>{
+ const packs=Math.ceil(CURTAIN_SPAN*1.8/(layer.width*layer.panels));
+ return {...layer,packs,flatWidth:packs*layer.panels*layer.width,cost:packs*layer.price}
+ });const total=layers.reduce((sum,l)=>sum+l.cost,0);return {layers,total}}
 function layout(){
  const {W,D,couchL,couchD,couchZ}=dims, Dt=D+1.8;
  const slider={x0:(W-2.5)*.46,w:2.5,h:2.05};
- const win={z0:2.6,w:.66,sill:.3,head:2.05};
- const door={z0:2.45,w:.82,h:2.1};
+ const stairs={z0:.1,w:1,h:2.1};
+ const door={z0:3.6,w:.82,h:2.1};
  const hp={zc:1.62,w:.85,y:2.02,h:.29};
  const couch={z0:couchZ,z1:couchZ+couchL,front:couchD,zc:couchZ+couchL/2,H:.84,arm:.64,seat:.46};
  const tvS=TVS[dims.tv];
  const mo=opt('media')?.model||{L:0,D:.4,H:.45};
- let mzc=couch.zc;mzc=Math.min(mzc,door.z0-.05-mo.L/2);mzc=Math.max(mzc,(opt('plant')?.78:.3)+mo.L/2);
+ const wallStart=stairs.z0+stairs.w+.05,wallEnd=door.z0-.05;
+ const mzc=THREE.MathUtils.clamp(couch.zc,wallStart+mo.L/2,wallEnd-mo.L/2);
  const media={on:!!opt('media'),L:mo.L,D:mo.D,H:mo.H,zc:mzc,z0:mzc-mo.L/2,z1:mzc+mo.L/2,front:W-mo.D};
- const tvzc=Math.max(Math.min(couch.zc,door.z0-.12-tvS.w/2),.5+tvS.w/2);
+ const tvzc=THREE.MathUtils.clamp(mzc,wallStart+tvS.w/2,wallEnd-tvS.w/2);
  const tv={zc:tvzc,w:tvS.w,h:tvS.h,yc:Math.max(1.1,(media.on?media.H:.45)+.2+tvS.h/2)};
  const co=opt('coffee')?.model;
  const coffee=co?{on:true,L:co.L,D:co.D,H:co.H,x:couch.front+.45+co.D/2,zc:couch.zc}:{on:false};
  if(coffee.on){coffee.x0=coffee.x-co.D/2;coffee.x1=coffee.x+co.D/2}
  const r=opt('rug');let rug={on:!!r};
  if(r){let sz=r.sizes[rugSize]!==undefined?rugSize:Object.keys(r.sizes)[0];const [b,a]=RUGSZ[sz];
-  let x0=couch.front-.3;let z0=couch.zc-a/2;z0=Math.max(z0,.06);rug={on:true,t:r.model.t,size:sz,a,b,x0,x1:x0+b,z0,z1:z0+a}}
+  const x0=(W-b)/2,z0=(D-a)/2;rug={on:true,...r.model,size:sz,a,b,x0,x1:x0+b,z0,z1:z0+a}}
  const lr=({pleat:.3,drum:.15,lantern:.19,arc:.17})[opt('lamp')?.model.t]||0, sr=opt('side')?.model.t==='ugg'?.23:.225;
  const lamp={x:Math.max(.2,lr+.04),zc:couch.z1+lr+.04,r:lr};
  const side={x:opt('lamp')?Math.max(.62,lamp.x+lr+.04+sr):.62,zc:couch.z1+.04+sr};
- const plant={x:W-.26,zc:.3};
- return {W,D,Dt,slider,win,door,hp,couch,tv,media,coffee,rug,side,lamp,plant};
+ const plant={x:W-.4,zc:Math.max(D+.6,door.z0+door.w+.65)};
+ const toyLayout=Object.fromEntries(TOYS.map(t=>{const s=toys[t.key];
+  return [t.key,{...t,visible:s.visible,x:s.x??(t.key==='triangle'?.55:W/2+.2),zc:s.z??(t.key==='triangle'?D-.45:D-.25)}]}));
+ return {W,D,Dt,slider,stairs,door,hp,couch,tv,media,coffee,rug,side,lamp,plant,toys:toyLayout};
 }
 
 /* ================================================================
    ROOM SHELL
    ================================================================ */
 function buildRoom(Lo){
- const g=new THREE.Group();const {W,Dt,slider:s,win,door,hp}=Lo,T=.1;
+ const g=new THREE.Group();const {W,Dt,slider:s,stairs,door,hp}=Lo,T=.1;
  const fl=floorTex();fl.repeat.set(W/1.52,Dt/1.52);
  const fm=std('#ffffff',.55,0,{map:fl,alphaMap:fadeTex((Lo.D+.7)/Dt),transparent:true});
  const floor=mk(new THREE.PlaneGeometry(W,Dt),fm,false);floor.rotation.x=-Math.PI/2;floor.position.set(W/2,0,Dt/2);g.add(floor);
@@ -463,19 +483,19 @@ function buildRoom(Lo){
   const op=plane(wg,s.w,s.h,out,s.x0+s.w/2,s.h/2,-.095);op.castShadow=false;op.userData.noGhost=true;}
  // left wall
  {const [wg,m,cap]=mkWall('left',new THREE.Vector3(-1,0,0));
-  bx(wg,-T,0,0,0,H,win.z0,m);bx(wg,-T,0,win.z0+win.w,0,H,Dt,m);bx(wg,-T,0,win.z0,0,win.sill,win.z0+win.w,m);bx(wg,-T,win.head,win.z0,0,H,win.z0+win.w,m);bx(wg,-T,H,-T,0,H+.012,Dt,cap);
-  bx(wg,0,0,0,.012,.07,win.z0,skirt);bx(wg,0,0,win.z0+win.w,.012,.07,Dt,skirt);
-  const f=(z0,y0,z1,y1)=>bx(wg,-.075,y0,z0,-.025,y1,z1,frame);
-  f(win.z0,win.sill,win.z0+.05,win.head);f(win.z0+win.w-.05,win.sill,win.z0+win.w,win.head);f(win.z0,win.head-.05,win.z0+win.w,win.head);f(win.z0,win.sill,win.z0+win.w,win.sill+.05);f(win.z0,1.05,win.z0+win.w,1.09);
-  const gl=plane(wg,win.w,win.head-win.sill,glassM(),-.05,(win.sill+win.head)/2,win.z0+win.w/2);gl.rotation.y=Math.PI/2;gl.castShadow=false;
-  const nb=plane(wg,win.w,win.head-win.sill,new THREE.MeshBasicMaterial({map:ctex('nb'+(evening?1:0),256,512,neighbourDraw(evening),{wrap:false})}),-.095,(win.sill+win.head)/2,win.z0+win.w/2);nb.rotation.y=Math.PI/2;nb.castShadow=false;
+  bx(wg,-T,0,0,0,H,Dt,m);bx(wg,-T,H,-T,0,H+.012,Dt,cap);
+  bx(wg,0,0,0,.012,.07,Dt,skirt);
   // heat pump
   const hpg=new THREE.Group();const wh=std('#f8f8f6',.35);box(hpg,hp.w,hp.h,.22,0,0,0,wh,.03);box(hpg,hp.w-.06,.03,.012,0,.03,.11,std('#5a5f63',.5));box(hpg,.04,.012,.004,hp.w/2-.08,hp.h-.07,.112,std('#9aa3a8',.3,.5));
   hpg.position.set(.11,hp.y,hp.zc);hpg.rotation.y=Math.PI/2;hpg.userData.info='Heat pump (existing)';wg.add(hpg);}
  // right wall
  {const [wg,m,cap]=mkWall('right',new THREE.Vector3(1,0,0));
-  bx(wg,W,0,0,W+T,H,door.z0,m);bx(wg,W,0,door.z0+door.w,W+T,H,Dt,m);bx(wg,W,door.h,door.z0,W+T,H,door.z0+door.w,m);bx(wg,W,H,-T,W+T,H+.012,Dt,cap);
-  bx(wg,W-.012,0,0,W,.07,door.z0,skirt);bx(wg,W-.012,0,door.z0+door.w,W,.07,Dt,skirt);
+  let z=0;
+  for(const opening of[stairs,door]){
+   bx(wg,W,0,z,W+T,H,opening.z0,m);bx(wg,W-.012,0,z,W,.07,opening.z0,skirt);
+   bx(wg,W,opening.h,opening.z0,W+T,H,opening.z0+opening.w,m);z=opening.z0+opening.w;
+  }
+  bx(wg,W,0,z,W+T,H,Dt,m);bx(wg,W-.012,0,z,W,.07,Dt,skirt);bx(wg,W,H,-T,W+T,H+.012,Dt,cap);
   const hall=plane(wg,door.w,door.h,std('#e4e1db',.9),W+.095,door.h/2,door.z0+door.w/2);hall.rotation.y=-Math.PI/2;
   box(wg,.012,.07,.07,W-.006,1.05,door.z0-.12,std('#f2f2ef',.4));}
  for(const k in walls)walls[k].traverse(n=>{if(n.isMesh&&(n.material===frame||n.material.opacity===.14))n.userData.noGhost=true});
@@ -484,7 +504,6 @@ function buildRoom(Lo){
  const tz=Lo.D+.85;box(dg,1.6,.04,.9,1.25,.71,tz,gm);for(const sx of[-1,1])for(const sz of[-1,1])box(dg,.05,.71,.05,1.25+sx*.72,0,tz+sz*.38,gm);
  for(const cx of[.85,1.65]){box(dg,.45,.04,.45,cx,.45,tz-.6,gm);box(dg,.45,.4,.04,cx,.45,tz-.82,gm)}
  dg.traverse(n=>{n.castShadow=false});g.add(dg);
- const dl=new CSS2DObject(Object.assign(document.createElement('div'),{className:'dim soft',textContent:'Dining (continues — not measured)'}));dl.position.set(1.25,.02,Lo.D+1.55);dg.add(dl);
  return g;
 }
 
@@ -505,8 +524,21 @@ function buildCouch(L,D,color,soft){
   const cush=(x,c,s,ry)=>{const col=c==='check'?'#6f7a46':c;const o=box(g,.46*s,.46*s,.13,x,seat-.02,cz,std(col,.95),.06);o.rotation.set(-.32,ry,0)};
   const cs=m.c;cush(-inner/2+.28,cs[0],1,.15);cush(-inner/2+.55,cs[1],.86,.05);cush(inner/2-.28,cs[2]||cs[0],1,-.15);if(cs[3])cush(inner/2-.55,cs[3],.86,-.05);
   const tm=m.throw==='check'?std('#ffffff',1,0,{map:ctex('check',256,256,(x,w,h)=>{x.fillStyle='#e6d8bd';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=64){x.fillStyle='rgba(111,122,70,.7)';x.fillRect(i,0,24,h);x.fillStyle='rgba(138,74,58,.55)';x.fillRect(0,i,w,24)}})}):std(m.throw,1);
-  const ax=L/2-aw/2;box(g,aw+.06,.025,.62,ax,arm,.06,tm,.01);const dr=box(g,.025,.42,.62,ax+aw/2+.03,arm-.42+.012,.06,tm,.01);
-  box(g,.5,.03,.6,ax-aw/2-.3,seat,.12,tm,.01)}
+  const ax=L/2-aw/2;
+  const path=new THREE.CatmullRomCurve3([
+   new THREE.Vector3(ax+aw/2+.025,arm-.4,0),
+   new THREE.Vector3(ax+aw/2+.03,arm-.05,0),
+   new THREE.Vector3(ax+aw/2,arm+.016,0),
+   new THREE.Vector3(ax-aw/2+.015,arm+.016,0),
+   new THREE.Vector3(ax-aw/2-.045,seat+.05,0),
+   new THREE.Vector3(ax-aw/2-.12,seat+.018,0),
+   new THREE.Vector3(ax-aw/2-.58,seat+.018,0),
+  ]);
+  const geo=new THREE.PlaneGeometry(1,.62,96,24),p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const u=p.getX(i)+.5,v=p.getY(i)/.62+.5,pt=path.getPoint(u),z=.06+(v-.5)*.62;
+   const fold=.004*Math.sin(v*Math.PI*12+u*2)*Math.sin(Math.PI*u);
+   p.setXYZ(i,pt.x,pt.y+fold,z)}
+  geo.computeVertexNormals();tm.side=THREE.DoubleSide;const drape=mk(geo,tm);drape.name='throw';g.add(drape)}
  return g;
 }
 function buildTV(size){const s=TVS[size],g=new THREE.Group();
@@ -516,12 +548,9 @@ function buildTV(size){const s=TVS[size],g=new THREE.Group();
  box(g,s.w+.004,.008,.047,0,-s.h/2-.004,.0575,std('#9aa0a6',.3,.85));
  box(g,.07,.007,.002,0,-s.h/2+.003,.0815,std('#b9bec4',.3,.8));
  return g}
-function buildRug(R){const g=new THREE.Group();const {t,a,b}=R;
- if(t==='layer'){const jt=std('#ffffff',1,0,{map:rugTex('jute',a,b)});box(g,b,.012,a,0,0,0,jt);
-  const ta=1.9,tb=1.35;const p=std('#ffffff',1,0,{map:rugTex('persian',ta,tb)});box(g,tb,.01,ta,.12,.012,0,p);fringes(g,tb,ta,.022,.12);return g}
- const th=t==='persian'?.012:t==='tapestry'?.006:.01;
+function buildRug(R){const g=new THREE.Group();const {t,a,b,th}=R;
  box(g,b,th,a,0,0,0,std('#ffffff',1,0,{map:rugTex(t,a,b)}));
- if(t==='persian'||t==='grunge')fringes(g,b,a,th+.001,0);
+ if(t!=='check')fringes(g,b,a,th+.001,0);
  return g}
 function fringes(g,b,a,y,x){const m=std('#ffffff',1,0,{map:fringeTex(),alphaTest:.5,side:THREE.DoubleSide});fringeTex().repeat.set(b*6,1);
  for(const s of[-1,1]){const p=plane(g,b*.96,.07,m,x,y,s*(a/2+.035));p.rotation.x=-Math.PI/2}}
@@ -567,21 +596,20 @@ function buildMedia(m){const g=new THREE.Group();const {t,L,D,H}=m;
  return g}
 function framed(g,w,h,x,y,tex,frameM){box(g,w,h,.03,x,y-h/2,.015,frameM,.004);plane(g,w-.08,h-.08,std('#f7f3ea',.9),x,y,.031);plane(g,w-.14,h-.14,std('#ffffff',.85,0,{map:tex}),x,y,.032)}
 function buildArt(m){const g=new THREE.Group();const t=m.t;
- if(t==='posters'){const fr=wood('oak',.5);for(let i=0;i<3;i++)framed(g,.5,.68,(i-1)*.58,0,ctex('poster'+i,420,594,posterDraw(i)),fr);g.userData.h=.68}
- if(t==='papa'){const fr=std('#1e1e1e',.5);box(g,1.08,.66,.03,0,-.33,.015,fr,.004);plane(g,1.02,.6,std('#ffffff',.85,0,{map:ctex('papa',1006,582,(x,w,h)=>{const c=document.createElement('canvas');c.width=582;c.height=1006;posterDraw(3)(c.getContext('2d'),582,1006);x.fillStyle='#f3ead8';x.fillRect(0,0,w,h);x.drawImage(c,0,0,582,1006*.78,0,0,w*.62,h);x.fillStyle='#2a2420';x.font=`700 ${h*.11}px Futura,"Arial Narrow",sans-serif`;x.textAlign='center';x.fillText('NEW ZEALAND',w*.81,h*.42);x.fillStyle='#a5452a';x.font=`700 ${h*.07}px Futura,"Arial Narrow",sans-serif`;x.fillText('CHRISTCHURCH',w*.81,h*.55);x.fillStyle='#6b5d50';x.font=`${h*.035}px Futura,sans-serif`;x.fillText('N.Z. RAILWAYS',w*.81,h*.65)})}),0,0,.031);g.userData.h=.66}
- if(t==='oil'){const gold=std('#b8913f',.35,.9);box(g,1.15,.75,.06,0,-.375,.03,gold,.01);box(g,1.03,.63,.065,0,-.315,.0,std('#8e6d2c',.4,.85));plane(g,1.0,.6,std('#ffffff',.8,0,{map:ctex('oil',800,480,oilDraw)}),0,0,.066);
+ if(t==='oil'){box(g,1.15,.75,.06,0,-.375,.03,wood('walnut',.5),.01);box(g,1.03,.63,.065,0,-.315,.0,wood('oak',.5));plane(g,1.0,.6,std('#ffffff',.8,0,{map:ctex('oil',800,480,oilDraw)}),0,0,.066);
   const br=std('#b8913f',.3,.85);rod(g,[0,.4,.0],[0,.45,.12],.008,.008,br);const hood=cyl(g,.03,.03,.36,0,.45,.14,br,24);hood.rotation.z=Math.PI/2;hood.position.y=.47;g.userData.h=.75;g.userData.light=[0,.4,.2]}
- if(t==='plates'){const P=[[-.6,.15,.16,0],[-.25,.25,.12,1],[.05,.08,.18,2],[.4,.22,.13,3],[.68,0,.15,4],[-.45,-.18,.12,4],[-.08,-.25,.1,1],[.3,-.18,.14,0],[.72,-.3,.09,2],[-.72,-.25,.08,3]];
-  for(const [x,y,r,v] of P){const face=std('#ffffff',.25,0,{map:ctex('plate'+v,256,256,plateDraw(v),{wrap:false})});const rim=std(['#efe6d2','#e9dcc0','#5f7c58','#efe6d2','#c08a2b'][v],.3);const o=mk(new THREE.CylinderGeometry(r,r*.9,.018,48),[rim,face,rim]);o.rotation.x=Math.PI/2;put(g,o,x,y,.012)}
-  const sw=std('#4f6b4a',.25);for(const [x,y] of[[-.95,0],[.98,.2]]){const v=lathe(g,[[0,0],[.05,.02],[.06,.12],[.035,.2],[.045,.24],[0,.24]],x,y-.12,.0,sw,24);v.scale.z=.5}g.userData.h=.75}
+ else{const fr=wood(m.frame,.5);
+  for(let i=0;i<m.count;i++)framed(g,m.w,m.h,(i-(m.count-1)/2)*(m.w+.12),0,ctex(`art-${t}-${i}`,Math.round(800*m.w/m.h),800,artDraw(t,i)),fr);
+  g.userData.h=m.h}
  return g}
 function waveGeo(w,h,folds,amp){const geo=new THREE.PlaneGeometry(w,h,folds*14,1);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,amp*Math.sin((x/w+.5)*folds*2*Math.PI))}geo.computeVertexNormals();return geo}
-function buildCurtains(m,Lo){const g=new THREE.Group();const {W}=Lo,ch=H-.05;
- box(g,W-.04,.025,.05,W/2,H-.025,.09,std('#ececea',.5));
- const sheer=std(m.c,1,0,{side:THREE.DoubleSide,transparent:true,opacity:.82});
- for(const [x,w] of [[.03,.46],[W-.49,.46]]){const o=mk(waveGeo(w,ch,6,.04),sheer);o.position.set(x+w/2,ch/2,.09);g.add(o)}
- if(m.t==='double'){const v=std(m.c2,.95,0,{side:THREE.DoubleSide});box(g,Lo.slider.w+.5,.02,.02,Lo.slider.x0+Lo.slider.w/2,2.2,.2,std('#2a2a2a',.4,.6));
-  for(const [x,w] of [[Lo.slider.x0-.3,.5],[Lo.slider.x0+Lo.slider.w-.2,.5]]){const o=mk(waveGeo(w,2.13,5,.05),v);o.position.set(x+w/2,2.19-2.13/2,.2);g.add(o)}}
+function buildCurtains(m,Lo){const g=new THREE.Group(),ch=H-.08,cx=Lo.slider.x0+Lo.slider.w/2,x0=cx-CURTAIN_SPAN/2,x1=cx+CURTAIN_SPAN/2;
+ const sheer=std(m.c,1,0,{side:THREE.DoubleSide,transparent:true,opacity:.42,depthWrite:false});
+ const outer=std(m.c2,.95,0,{side:THREE.DoubleSide,transparent:m.opacity<1,opacity:m.opacity,depthWrite:m.opacity===1});
+ for(const [z,mat,width,inset] of[[.07,sheer,.32,.2],[.14,outer,.44,0]]){
+  box(g,CURTAIN_SPAN,.012,.018,cx,H-.04,z,std('#ececea',.5));
+  for(const x of[x0+inset,x1-inset-width]){const o=mk(waveGeo(width,ch,7,.018),mat);o.position.set(x+width/2,.02+ch/2,z);g.add(o)}
+ }
  return g}
 function leafGeo(len,wid,violin=false){const s=new THREE.Shape();s.moveTo(0,0);if(violin){s.bezierCurveTo(wid*.35,len*.15,wid*.2,len*.45,wid*.5,len*.7);s.bezierCurveTo(wid*.6,len*.95,-wid*.6,len*.95,-wid*.5,len*.7);s.bezierCurveTo(-wid*.2,len*.45,-wid*.35,len*.15,0,0)}else{s.quadraticCurveTo(wid*.6,len*.4,0,len);s.quadraticCurveTo(-wid*.6,len*.4,0,0)}return new THREE.ShapeGeometry(s,8)}
 function buildPlant(m){const g=new THREE.Group();const R=rng(m.t.length*13);let top=.36;const A=(f)=>Math.PI*.5+.05+f*(Math.PI*.5-.1);
@@ -596,6 +624,24 @@ function buildPlant(m){const g=new THREE.Group();const R=rng(m.t.length*13);let 
   for(let k=6;k<=24;k++){const t=k/24,p=c.getPoint(t),tg=c.getTangent(t);const az=Math.atan2(tg.x,tg.z);for(const s of[-1,1])leaf(lg,[p.x,p.y,p.z],az+s*1.2,2.1+R()*.3,k%2?lm:lm2)}}}
  if(m.t==='fig'){const tr=std('#6a5440',.9);rod(g,[0,top-.02,0],[.03,top+1.15,.02],.02,.014,tr);const vg=leafGeo(.3,.24,true);
   for(let i=0;i<30;i++){const y=top+.45+i/30*.8,a=A((i*.618)%1),r=.05;leaf(vg,[Math.cos(a)*r+.02,y,Math.sin(a)*r],a+Math.PI/2,.7+R()*.5,i%3?lm:lm2)}}
+ return g}
+function buildToy(t){const g=new THREE.Group(),timber=wood('beech',.65);
+ if(t.key==='triangle'){
+  const top=t.h-.026,bottom=.026,half=t.d/2-.026;
+  for(const x of[-t.w/2+.026,t.w/2-.026])for(const s of[-1,1])rod(g,[x,bottom,s*half],[x,top,0],.026,.026,timber);
+  for(const s of[-1,1])for(let i=1;i<=5;i++){const f=i/6;rod(g,[-t.w/2+.026,bottom+(top-bottom)*f,s*half*(1-f)],[t.w/2-.026,bottom+(top-bottom)*f,s*half*(1-f)],.014,.014,timber)}
+ }else{
+  const radius=t.w/2-.035;
+  const track=mk(new THREE.RingGeometry(radius-.035,radius+.035,128),timber);track.rotation.x=-Math.PI/2;track.position.y=.018;g.add(track);
+  const railMat=std('#805c38',.8);
+  for(const r of[radius-.018,radius+.018]){const rail=mk(new THREE.TorusGeometry(r,.003,6,128),railMat);rail.rotation.x=Math.PI/2;rail.position.y=.021;g.add(rail)}
+  for(let i=0;i<16;i++){const a=i/16*Math.PI*2;const joint=box(g,.066,.002,.003,Math.cos(a)*radius,.019,Math.sin(a)*radius,railMat);joint.rotation.y=-a}
+  const carMat=[std('#a5532f',.7),std('#3f6b58',.7),std('#c08a2b',.7)],wheels=std('#34302b',.7);
+  for(let i=0;i<3;i++){const a=.5-i*.29,car=new THREE.Group();box(car,.075,.045,.095,0,.026,0,carMat[i],.006);
+   if(i===0){box(car,.065,.025,.04,0,.071,-.02,carMat[i],.004);cyl(car,.008,.008,.024,0,.071,.025,wheels,12)}
+   for(const x of[-.04,.04])for(const z of[-.03,.03]){const wheel=mk(new THREE.CylinderGeometry(.014,.014,.008,12),wheels);wheel.rotation.z=Math.PI/2;put(car,wheel,x,.03,z)}
+   car.position.set(Math.cos(a)*radius,0,Math.sin(a)*radius);car.rotation.y=-a;g.add(car)}
+ }
  return g}
 function buildStyling(m,Lo){const g=new THREE.Group();const {media,coffee,side,W}=Lo;const t=m.t;
  const muTop=media.H,mx=W-media.D/2;const endZ=media.z0+.17,endZ2=media.z1-.17;
@@ -621,9 +667,8 @@ let tagged=[];
 const _bb=new THREE.Box3();
 function ground(o,y=0){o.updateMatrixWorld(true);_bb.setFromObject(o);o.position.y+=y-_bb.min.y;return o}
 function tag(o,cat,name){o.userData.cat=cat;o.userData.info=name;tagged.push(o);return o}
-function rugLift(r,c){if(!r.on)return 0;const hl=c.L/2,hd=c.D/2,inside=(x0,x1,z0,z1)=>c.x-hd>=x0&&c.x+hd<=x1&&c.zc-hl>=z0&&c.zc+hl<=z1;
- if(!inside(r.x0,r.x1,r.z0,r.z1))return 0;const th=r.t==='persian'?.012:r.t==='tapestry'?.006:r.t==='layer'?.012:.01;
- if(r.t==='layer'){const cx=(r.x0+r.x1)/2+.12,cz=(r.z0+r.z1)/2;if(inside(cx-.675,cx+.675,cz-.95,cz+.95))return .022}return th}
+function rugLift(r,c){if(!r.on)return 0;const hl=c.L/2,hd=c.D/2;
+ return c.x-hd>=r.x0&&c.x+hd<=r.x1&&c.zc-hl>=r.z0&&c.zc+hl<=r.z1?r.th:0}
 function rebuild(){
  const Lo=layout();window._layout=Lo;
  if(room){scene.remove(room);dispose(room)}if(items){scene.remove(items);dispose(items)}if(dimsG){scene.remove(dimsG);dispose(dimsG)}
@@ -646,9 +691,12 @@ function rebuild(){
    if(o.userData.light){o.updateMatrixWorld(true);const p=o.localToWorld(new THREE.Vector3(...o.userData.light));const L=new THREE.SpotLight('#ffcf8a',0,2.5,.9,.6,1.5);L.position.copy(p);L.target.position.set(0,yc-.1,Lo.couch.zc);scene.add(L,L.target);lampLights.push(L)}}
   if(opt('curtain')){const o=buildCurtains(opt('curtain').model,Lo);walls.back.add(tag(o,'curtain',opt('curtain').name))}
   if(opt('plant')){const o=buildPlant(opt('plant').model);o.position.set(Lo.plant.x,0,Lo.plant.zc);ground(o);items.add(tag(o,'plant',opt('plant').name))}
+  for(const t of Object.values(Lo.toys))if(t.visible){const o=buildToy(t);
+   const onRug=r.on&&t.x+t.w/2>r.x0&&t.x-t.w/2<r.x1&&t.zc+t.d/2>r.z0&&t.zc-t.d/2<r.z1;
+   o.position.set(t.x,onRug?r.th:0,t.zc);o.name=t.key;items.add(tag(o,'toys',t.label))}
   if(opt('style')){const o=buildStyling(opt('style').model,Lo);items.add(tag(o,'style',opt('style').name))}}
  dimsG=buildDims(Lo);dimsG.visible=showDims;scene.add(dimsG);
- applyLighting(Lo);renderChecks(Lo);renderBudget();saveHash();
+ applyLighting(Lo);renderToys(Lo);renderBudget();saveHash();
 }
 
 /* ---------- measurement overlay ---------- */
@@ -715,45 +763,56 @@ const money=v=>'$'+(Math.round(v)===v?v.toLocaleString('en-NZ'):v.toFixed(2));
 const range=([a,b])=>a===b?money(a):`${money(a)}–${money(b)}`;
 const srcTag={v:'<span class="src">verified</span>',l:'<span class="src list">listings</span>',e:'<span class="src est">estimate</span>'};
 function rugPrice(o){return o.sizes[rugSize]!==undefined?o.sizes[rugSize]:Object.values(o.sizes)[0]}
+function optionPrice(k,o){if(k==='rug')return rugPrice(o);if(k==='curtain'){const p=curtainPlan(o).total;return [p,p]}return o.price}
+function priceNote(k,o){return o.target?' (sourcing target)':k==='art'?' (including frames, allowance)':k==='curtain'?' (fabric only)':''}
+function curtainDetails(o){return `<p class="small">For a 3100 mm track, with at least 1.8 to 1 gathering on each layer:</p><ul class="where small">${curtainPlan(o).layers.map(l=>`<li>${l.packs} ${l.panels===2?'pairs':'single-panel packs'} ${l.label}: ${l.packs*l.panels} panels, ${Math.round(l.width*100)} by 250 cm each. ${money(l.price)} per pack; ${money(l.cost)} total. Fullness ${(l.flatWidth/CURTAIN_SPAN).toFixed(2)} to 1.</li>`).join('')}</ul><p class="small">Fabric total only. Two tracks, brackets, gliders, hooks, hemming, delivery, fitting and any extra lining are excluded. Measure the installed drop before hemming.</p>`}
 function renderCards(){$('cards').innerHTML=CATS.map(c=>`<div class="card" id="card-${c.key}"><header><h3>${c.label}</h3><span class="badge ${c.now?'now':''}">${c.now?'Buy now':'Later · step '+c.phase}</span></header>
  ${c.note?`<div class="small">${c.note}</div>`:''}<select data-k="${c.key}">${c.options.map(o=>`<option value="${o.id}">${o.name}</option>`).join('')}${c.now?'':'<option value="">— none —</option>'}</select>${c.key==='rug'?'<div class="sizes" id="rugSizes"></div>':''}<div class="info" id="info-${c.key}"></div></div>`).join('');
  document.querySelectorAll('#cards select').forEach(s=>s.onchange=()=>{sel[s.dataset.k]=s.value;syncPanel();rebuild()})}
 function syncPanel(){CATS.forEach(c=>{const s=document.querySelector(`select[data-k=${c.key}]`);s.value=sel[c.key]||'';const o=opt(c.key);
- $('info-'+c.key).innerHTML=o?`<p class="why">${o.why}</p><div class="meta"><span><strong>${c.key==='rug'?money(rugPrice(o))+(o.id==='persian'?' (target)':''):range(o.price)}</strong></span>${o.dims?`<span>${o.dims}</span>`:''}${srcTag[o.src]}</div><ul class="where">${o.where.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join('')}</ul>${o.check?`<div class="chk">Check: ${o.check}</div>`:''}`:'<p class="small">Not shown.</p>'});
- const r=opt('rug');$('rugSizes').innerHTML=Object.keys(r.sizes).map(k=>`<label><input type="radio" name="rs" value="${k}" ${k===(r.sizes[rugSize]!==undefined?rugSize:Object.keys(r.sizes)[0])?'checked':''}>${k.replace('x',' × ')} cm · ${money(r.sizes[k])}</label>`).join('');
- document.querySelectorAll('input[name=rs]').forEach(i=>i.onchange=()=>{rugSize=i.value;syncPanel();rebuild()})}
+ const links=o?(o.where||o.layers.map(l=>[l.label+' - IKEA NZ',l.url])):[];
+ $('info-'+c.key).innerHTML=o?`<p class="why">${o.why}</p><div class="meta"><span><strong>${range(optionPrice(c.key,o))}${priceNote(c.key,o)}</strong></span>${o.dims?`<span>${o.dims}</span>`:''}${srcTag[o.src]}</div>${c.key==='curtain'?curtainDetails(o):''}<ul class="where">${links.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join('')}</ul>${o.check?`<div class="chk">Check: ${o.check}</div>`:''}`:'<p class="small">Not shown.</p>'});
+ const r=opt('rug');$('rugSizes').innerHTML=Object.keys(r.sizes).map(k=>`<label><input type="radio" name="rs" value="${k}" ${k===(r.sizes[rugSize]!==undefined?rugSize:Object.keys(r.sizes)[0])?'checked':''}>${k.replace('x',' by ')} cm · ${range(r.sizes[k])}${r.target?' target':''}</label>`).join('');
+ document.querySelectorAll('input[name=rs]').forEach(i=>i.onchange=()=>{rugSize=i.value;syncPanel();rebuild()});
+ const look=Object.keys(LOOKS).find(k=>CATS.every(c=>LOOKS[k][c.key]===sel[c.key]));
+ $('lookNote').textContent=look?LOOK_NOTES[look]:'Your own mix: use the patterned wool rug, coloured curtains and visible timber grain as the anchors; let the art add a different note.'}
 function renderLooks(){$('looks').innerHTML=Object.keys(LOOKS).map(k=>`<button class="btn" data-l="${k}">${k}</button>`).join('');document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{Object.assign(sel,LOOKS[b.dataset.l]);const r=opt('rug');if(r.sizes[rugSize]===undefined)rugSize=Object.keys(r.sizes)[0];syncPanel();rebuild()})}
-function renderBudget(){const r=opt('rug');let lo=0,hi=0;const later=CATS.filter(c=>!c.now&&opt(c.key)).sort((a,b)=>a.phase-b.phase);later.forEach(c=>{lo+=opt(c.key).price[0];hi+=opt(c.key).price[1]});
- $('budget').innerHTML=`<h3>Budget & buying order</h3><div class="total">Rug now: <b>${money(rugPrice(r))}</b>${r.id==='persian'?' (Trade Me target)':''}</div><div class="total">Everything else, over time: <b>${range([lo,hi].map(Math.round))}</b></div>
- <ol class="plan small">${later.map(c=>`<li><b>${c.label}</b> — ${opt(c.key).name.split(' — ')[0]} (${range(opt(c.key).price.map(Math.round))})</li>`).join('')}</ol>
- <p class="small">Order logic: lamp and cushions first (cheap, biggest evening change), then curtains and plant (soften the white box), then side table, coffee table, TV unit, and art last — art is easiest to choose once the colours are in the room.</p>`}
-function renderChecks(Lo){const out=[],mm=v=>Math.round(v*1000).toLocaleString('en-NZ')+' mm';const add=(s,t)=>out.push([s,t]);
- const ov=Lo.couch.z1-Lo.win.z0;if(ov>.02)add('warn',`Couch end overlaps the tall side window by ${mm(ov)} (the sill is ~300 high, so it only blocks the bottom). Slide the couch toward the slider to reduce this; a 4-seater is the most this wall takes.`);else add('ok','Couch clears the side window.');
- if(Lo.couch.z0<.35&&Lo.slider.x0<Lo.couch.front)add('warn',`Couch arm is ${mm(Lo.couch.z0)} from the slider glass. That's fine if the left panel is fixed; if it opens, you'll need about 600.`);
- if(Lo.rug.on){const r=Lo.rug;
-  if(r.x0<=Lo.couch.front-.15)add('ok',`Rug runs ${mm(Lo.couch.front-r.x0)} under the couch, so the front legs sit on it and anchor the zone.`);else add('warn','Rug stops short of the couch legs, so it will float.');
-  const d=dims.couchL-r.a;if(d>.45)add('warn',`Rug is ${mm(d)} shorter than the couch, so it will look undersized. 200 × 290 or larger suits a 4-seater.`);else if(d>0)add('ok',`Rug is ${mm(d)} shorter than the couch, which is acceptable.`);else add('ok',`Rug is ${mm(-d)} longer than the couch, so the proportions are right.`);
-  if(Lo.media.on&&r.x1>Lo.media.front+.02)add('warn',`Rug runs ${mm(r.x1-Lo.media.front)} under the TV unit.`);else if(Lo.media.on)add('ok',`Rug stops ${mm(Lo.media.front-r.x1)} short of the TV unit.`);
-  if(r.z0<.15)add('warn',`Rug comes within ${mm(r.z0)} of the slider. Check that the door track stays clear.`);
-  if(r.z1>Lo.D)add('warn','Rug runs past the living zone into the dining walkway.')}
- if(Lo.coffee.on){const g=Lo.coffee.x0-Lo.couch.front;add(g>=.35&&g<=.55?'ok':'warn',`Couch to coffee table: ${mm(g)} (ideal 400–500).`);
-  const right=Lo.media.on?Lo.media.front:Lo.W,w=right-Lo.coffee.x1;add(w>=.8?'ok':w>=.6?'warn':'bad',`Walkway past the coffee table: ${mm(w)} (≥800 comfortable).`);
-  const ch=opt('coffee').model.H;add(Math.abs(ch-.43)<=.06?'ok':'warn',`Coffee table height ${mm(ch)} vs seat 460. Within ~50 mm feels right.`)}
- if(opt('side')){const sh=opt('side').model.H;add(Math.abs(sh-.64)<=.08?'ok':'warn',`Side table ${mm(sh)} vs arm 640. ${sh<.56?'A bit low to reach a cup easily.':'Good reach.'}`)}
- if(Lo.media.on){if(Lo.media.z1>Lo.door.z0-.02)add('bad','TV unit runs into the doorway.');else add('ok',`TV unit clears the doorway by ${mm(Lo.door.z0-Lo.media.z1)}.`);
-  const gap=(Lo.tv.yc-Lo.tv.h/2)-Lo.media.H;add(gap>.12?'ok':'warn',`TV bottom is ${mm(gap)} above the unit (TV centre at ${mm(Lo.tv.yc)}).`)}
- const dist=Lo.W-.09-.5,diag=dims.tv*.0254;const ideal=Math.round(dist/2/.0254/5)*5;add(dist/diag>2.2?'warn':'ok',`Viewing distance ${dist.toFixed(1)} m for a ${dims.tv}" TV. ${dist/diag>2.2?`It will look small from the couch; about ${ideal}" suits this distance if you ever replace it.`:'Good match.'}`);
- if(Lo.art){const g=Lo.hp.y-Lo.art.top;add(g>=.08?'ok':'bad',`Art top is ${mm(g)} below the heat pump.`)}
- $('checks').innerHTML=out.map(([s,t])=>`<li class="${s}"><b>${s==='ok'?'✓':s==='warn'?'!':'✕'}</b><span>${t}</span></li>`).join('')}
+function renderToys(Lo){$('toyControls').innerHTML=TOYS.map(t=>{const s=Lo.toys[t.key];return `<div><label><input type="checkbox" data-toy="${t.key}" ${s.visible?'checked':''}> ${t.label}</label>
+ <p class="small">${Math.round(t.w*1000)} by ${Math.round(t.d*1000)} mm${t.key==='triangle'?`, ${Math.round(t.h*1000)} mm tall`:''}</p>
+ <div class="grid2">${[['x','From couch wall',s.x,t.w,Lo.W],['z','From slider wall',s.zc,t.d,Lo.Dt]].map(([axis,label,value,size,limit])=>`<label>${label} (mm)<input type="number" step="1" min="${Math.ceil(size*500)}" max="${Math.floor((limit-size/2)*1000)}" value="${Math.round(value*1000)}" data-toy="${t.key}" data-axis="${axis}" required></label>`).join('')}</div></div>`}).join('');
+ document.querySelectorAll('#toyControls input').forEach(i=>i.onchange=()=>{
+  if(i.type==='checkbox')toys[i.dataset.toy].visible=i.checked;
+  else{if(!i.reportValidity())return;toys[i.dataset.toy][i.dataset.axis]=Number(i.value)/1000}
+  rebuild()})}
+function renderBudget(){const r=opt('rug');let lo=0,hi=0;const later=CATS.filter(c=>!c.now&&opt(c.key)).sort((a,b)=>a.phase-b.phase);later.forEach(c=>{const p=optionPrice(c.key,opt(c.key));lo+=p[0];hi+=p[1]});
+ $('budget').innerHTML=`<h3>Budget & buying order</h3><div class="total">Rug now: <b>${range(rugPrice(r))}</b>${priceNote('rug',r)}</div><div class="total">Everything else, over time: <b>${range([lo,hi])}</b></div>
+ <ol class="plan small">${later.map(c=>{const o=opt(c.key);return `<li><b>${c.label}</b> - ${o.name} (${range(optionPrice(c.key,o))}${priceNote(c.key,o)})</li>`}).join('')}</ol>
+ <p class="small">Choose the rug first, then sample the curtain colour beside the couch and timber. Art allowances include frames; curtain totals include the listed fabric quantities only. Tracks, lining upgrades, hemming, fitting, delivery, rug cleaning and underlay need separate quotes. Other furniture entries retain their earlier price ranges.</p>`}
 const DF=[['W','Room width, wall to wall*','m'],['D','Living zone depth*','m'],['couchL','Couch length*','m'],['couchD','Couch depth*','m'],['couchZ','Couch gap from back wall','m']];
 function renderDims(){$('dimsForm').innerHTML=DF.map(([k,l])=>`<label>${l}<input type="number" step="0.05" min="0.1" data-d="${k}" value="${dims[k]}"></label>`).join('')+`<label>TV size<select data-d="tv">${Object.keys(TVS).map(s=>`<option ${+s===dims.tv?'selected':''}>${s}</option>`).join('')}</select></label>`;
  document.querySelectorAll('[data-d]').forEach(i=>i.onchange=()=>{const v=parseFloat(i.value);if(!isFinite(v))return;dims[i.dataset.d]=v;rebuild();frame()})}
 $('resetDims').onclick=()=>{dims={...DIM0};renderDims();rebuild();frame()};
 
 /* ---------- hash state ---------- */
-function saveHash(){const s=CATS.map(c=>sel[c.key]||'-').join('.')+'~'+rugSize+'~'+['W','D','couchL','couchD','couchZ','tv'].map(k=>dims[k]).join('_');history.replaceState(null,'','#'+s)}
-function loadHash(){try{const [a,b,c]=location.hash.slice(1).split('~');if(!a)return;a.split('.').forEach((v,i)=>{const cat=CATS[i];if(cat&&(v==='-'||cat.options.some(o=>o.id===v)))sel[cat.key]=v==='-'?'':v});if(RUGSZ[b])rugSize=b;
- if(c){const v=c.split('_').map(Number);['W','D','couchL','couchD','couchZ','tv'].forEach((k,i)=>{if(isFinite(v[i])&&v[i]>0)dims[k]=v[i]})}}catch(e){}}
+function saveHash(){const s=CATS.map(c=>sel[c.key]||'-').join('.')+'~'+rugSize+'~'+['W','D','couchL','couchD','couchZ','tv'].map(k=>dims[k]).join('_');
+ const ts=TOYS.map(t=>{const s=toys[t.key];return [s.visible?1:0,s.x??'-',s.z??'-'].join('_')}).join(',');
+ history.replaceState(null,'','#'+s+'~'+ts)}
+function loadHash(){try{const [a,b,c,t]=location.hash.slice(1).split('~');if(!a)return;const changed=[];
+ a.split('.').forEach((v,i)=>{const cat=CATS[i];if(!cat)return;const id=LEGACY_OPTIONS[cat.key]?.[v]||v;
+  if(v==='-'&&!cat.now)sel[cat.key]='';
+  else if(cat.options.some(o=>o.id===id)){sel[cat.key]=id;if(id!==v)changed.push(cat.label)}
+  else{console.warn('Unsupported saved selection:',cat.key,v);changed.push(cat.label)}
+ });if(RUGSZ[b])rugSize=b;
+ const rug=opt('rug');if(rug.sizes[rugSize]===undefined){rugSize=Object.keys(rug.sizes)[0];changed.push('rug size')}
+ if(changed.length){const notice=document.getElementById('stateNotice');notice.hidden=false;notice.textContent='This saved link used older options. Updated '+[...new Set(changed)].join(', ')+' to the refreshed catalogue; room measurements and toy settings are retained.'}
+ if(c){const v=c.split('_').map(Number);['W','D','couchL','couchD','couchZ','tv'].forEach((k,i)=>{if(isFinite(v[i])&&v[i]>0)dims[k]=v[i]})}
+ if(t){const saved=t.split(',');TOYS.forEach((toy,i)=>{
+  const parts=saved[i]?.split('_'),coord=v=>v==='-'?null:Number(v);
+  if(!parts||parts.length!==3||!['0','1'].includes(parts[0])||parts.slice(1).some(v=>v!=='-'&&(v.trim()===''||!Number.isFinite(Number(v))))){console.warn('Invalid saved toy layout:',toy.key);return}
+  const x=coord(parts[1]),z=coord(parts[2]);
+  if((x!==null&&(x<toy.w/2||x>dims.W-toy.w/2))||(z!==null&&(z<toy.d/2||z>dims.D+1.8-toy.d/2))){console.warn('Saved toy position is outside the room:',toy.key);return}
+  toys[toy.key]={visible:parts[0]==='1',x,z}
+ })}}catch(e){console.error('Could not restore planner settings:',e)}}
 
 /* ---------- toolbar ---------- */
 const press=(b,v)=>b.setAttribute('aria-pressed',v);
@@ -766,7 +825,7 @@ $('bareBtn').onclick=()=>{bare=!bare;press($('bareBtn'),bare);rebuild()};
 addEventListener('resize',frame);
 
 loadHash();renderLooks();renderCards();syncPanel();renderDims();rebuild();frame();placeCam();loop();
-window.__planner={scene,cam,controls,sel,dims,rebuild,layout,box3:THREE.Box3};
+window.__planner={scene,cam,controls,sel,get dims(){return dims},get toys(){return toys},rebuild,layout,box3:THREE.Box3};
 </script>
 <script>setTimeout(()=>{if(!window.__planner)document.getElementById('err').style.display='block'},8000)</script>
 </body>
