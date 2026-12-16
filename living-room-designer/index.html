@@ -107,7 +107,7 @@ details summary{cursor:pointer;font-weight:600}
         <button class="btn" id="resetDims">Reset room measurements</button>
       </details>
     </div>
-    <p class="small">Rugs, art and curtains researched 15 Dec 2026; other catalogue entries retain their 14 Dec research. <span class="src">verified</span> = product page or live index checked, not delivery-address stock confirmation. <span class="src list">listings</span> = earlier listing ranges. <span class="src est">estimate</span> = a planning allowance or sourcing target, not a current offer. Re-check sales and availability before buying.</p>
+    <p class="small">Rugs checked 16 Dec 2026; art and curtains researched 15 Dec, and other catalogue entries retain their 14 Dec research. <span class="src">verified</span> = product page or live index checked, not delivery-address stock confirmation. <span class="src list">listings</span> = earlier listing ranges. <span class="src est">estimate</span> = a planning allowance or sourcing target, not a current offer. Re-check sales and availability before buying.</p>
     <p class="small">Rug and art previews are original illustrations of colour, pattern and scale, not reproductions of the linked products or artworks.</p>
   </aside>
 </div>
@@ -127,23 +127,27 @@ const CURTAIN_SPAN=3.1;
 const BEIGE_SHEER={label:'STENFRÖ beige sheer',width:3,panels:1,price:35.99,url:IKEA('stenfroe-sheer-curtain-1-piece-beige-with-heading-tape-10597711')};
 const TURQUOISE_SHEER={label:'STENFRÖ turquoise sheer',width:1.45,panels:2,price:35.99,url:IKEA('stenfroe-sheer-curtains-1-pair-turquoise-with-heading-tape-10594897')};
 const CATS=[
-{key:'rug',label:'Patterned wool rug',now:true,phase:1,note:'NZ$600-$1,000 for roughly 200 by 300 cm. Prefer wool and character over a smaller bargain or a synthetic imitation.',options:[
- {id:'persian',name:'Rust & navy Persian wool - second-hand brief',src:'e',target:true,price:[600,1000],sizes:{'200x300':[600,1000]},dims:'Wool pile; modelled at 200 by 300 cm',
-  why:'The strongest starting point: madder red, rust and navy with a substantial border. The pattern brings warmth to the white room, while the darker ground sits comfortably with grey upholstery, green curtains and real teak.',
-  where:[['Trade Me: large Persian wool rugs',TM('persian wool rug 300 200')],['Trade Me: large Afghan wool rugs',TM('afghan wool rug large')]],
-  check:'Sourcing target, not a verified available rug. Ask for fibre content, exact dimensions and reverse-side photos; check moth damage, repairs, smell and colourfastness. Get cleaning, underlay and delivery quotes separately. Do not downsize to meet the budget.',model:{t:'persian',th:.012}},
- {id:'kilim',name:'Multicolour wool kilim - second-hand brief',src:'e',target:true,price:[600,950],sizes:{'200x300':[600,950]},dims:'Wool flatweave; modelled at 200 by 300 cm',
-  why:'Stepped diamonds in brick, olive, ochre and blue make a more graphic partner for mid-century timber. Choose a multicolour field rather than beige with a token stripe; let the curtain repeat just one colour.',
-  where:[['Trade Me: large wool kilims',TM('wool kilim rug large')],['Trade Me: Turkish wool flatweaves',TM('turkish wool kilim')]],
-  check:'Sourcing target, not current stock. Confirm wool, an approximately 2 by 3 m footprint and sound edges. Flatweave needs a suitable non-slip underlay, especially around the toys; allow separately for cleaning and delivery.',model:{t:'kilim',th:.006}},
- {id:'anatolian',name:'Blue, rose & tobacco vintage wool - second-hand brief',src:'e',target:true,price:[700,1000],sizes:{'200x300':[700,1000]},dims:'Wool pile required; modelled at 200 by 300 cm',
-  why:'A faded blue field with rose, tobacco and warm cream creates a softer collected look without becoming plain. It works with blue velvet, turquoise sheers and walnut, while the warmer details connect back to the pale floor.',
-  where:[['Trade Me: vintage Turkish wool rugs',TM('vintage turkish wool rug large')],['Trade Me: blue Persian wool rugs',TM('blue persian wool rug')]],
-  check:'Sourcing target, not a current listing. Reject printed polyester and heavily over-dyed or threadbare examples. Verify fibres, repairs and actual size; cleaning, underlay and delivery are additional.',model:{t:'anatolian',th:.01}},
- {id:'hughes',name:'Hughes wool check, 200 by 300 cm - Loft',src:'v',price:[899,899],sizes:{'200x300':[899,899]},dims:'Listed as wool; percentage not published',
-  why:'The quieter alternative: a repeating narrow brown check rather than a plain neutral. It shows off teak and walnut grain and leaves room for more colourful art. Choose one of the vintage briefs if you want the rug itself to be the statement.',
-  where:[['Loft: Hughes wool rug, 200 by 300 cm','https://loftfurniture.co.nz/products/hughes-wool-rug-200x300cm']],
-  check:'The checked product page lists $899 on sale, size 200 by 300 cm and material wool, but not a fibre percentage. Confirm composition before ordering. Delivery and underlay are extra; re-check the sale and stock.',model:{t:'check',th:.012}},
+{key:'rug',label:'Vintage wool rug',now:true,phase:1,note:'One-off vintage rugs priced within NZ$600-$1,000 before delivery and underlay. Each is narrower than the original 200 by 300 cm target; check the footprint in the room.',options:[
+ {id:'levent',name:'Levent vintage Turkish kilim - Loft',src:'v',price:[999,999],sizes:{'170x246':[999,999]},dims:'Approximately 170 by 246 cm; 100% wool flatweave',
+  why:'The kilim from your reference: a soft grey ground, ivory geometry and small rust-red accents. Its lighter palette works with green curtains and warm timber without disappearing against the floor.',
+  where:[['Loft: Levent vintage Turkish kilim','https://loftfurniture.co.nz/products/turkish-rug-levent-246x170cm']],
+  check:'One in stock when checked. Loft lists a $70 rug delivery rate; confirm the rate for your address. Allow for a non-slip underlay and check the condition and approximate measurements before buying.',model:{t:'levent',th:.006}},
+ {id:'vermilion',name:'Vermilion Fade vintage rug - Nile Rugs',src:'v',price:[990,990],sizes:{'165x283':[990,990]},dims:'165 by 283 cm; shaved wool pile on cotton',
+  why:'A longer, more ornate alternative with muted blue, teal, dusty rose and ivory around a central medallion. The faded colours tie in with green or blue curtains while adding a traditional layer.',
+  where:[['Nile Rugs: Vermilion Fade','https://nilerugs.co.nz/products/vintage-distressed-rug-vermilion-fade-165-x-283-cm']],
+  check:'One available when checked. Nile describes it as 40 to 50 years old and lists free standard NZ delivery. Confirm condition, stock and any underlay costs before buying.',model:{t:'vermilion',th:.01}},
+ {id:'garnet',name:'Garnet Whisper vintage Hamadan - Nile Rugs',src:'v',price:[999,999],sizes:{'160x210':[999,999]},dims:'160 by 210 cm; pure wool',
+  why:'A richer red Persian alternative with a central medallion and ivory border. It is the most compact option, so use the preview to decide whether its smaller footprint suits the seating area.',
+  where:[['Nile Rugs: Garnet Whisper','https://nilerugs.co.nz/products/vintage-hamadan-rug-garnet-whisper-160-x-210-cm']],
+  check:'One available when checked. Nile describes it as 35 to 40 years old and lists free standard NZ delivery. Confirm condition, stock and any underlay costs before buying.',model:{t:'garnet',th:.012}},
+ {id:'bahri',name:'Bahri antique Qashqai kilim - Yuva',src:'v',price:[895,895],sizes:{'153x300':[895,895]},dims:'153 by 300 cm; 100% wool flatweave',
+  why:'A bolder geometric option with a red field, dark outlines and warm ivory details. The full 3 m length helps anchor the seating area, although it is narrower than the original target.',
+  where:[['Yuva: Bahri Qashqai kilim','https://yuva.co.nz/products/qashqai-kilim-bahri']],
+  check:'Available when checked. Yuva describes it as 80 to 100 years old and in excellent condition. Confirm current stock, delivery, condition and a non-slip underlay before buying.',model:{t:'bahri',th:.006}},
+ {id:'vefa',name:'Vefa vintage Turkish rug - Yuva',src:'v',price:[995,995],sizes:{'148x258':[995,995]},dims:'148 by 258 cm; 100% wool low pile',
+  why:'A light cream and faded pink floral rug that softens the room while keeping a detailed pattern. Its restrained colours leave space for the green curtains and warmer timber.',
+  where:[['Yuva: Vefa Turkish rug','https://yuva.co.nz/products/turkish-rug-vefa']],
+  check:'Available when checked. Yuva describes it as over 60 years old and reversible, with one side more muted. Confirm current stock, delivery, condition and underlay before buying.',model:{t:'vefa',th:.01}},
 ]},
 {key:'coffee',label:'Coffee table',phase:4,options:[
  {id:'amara',name:'Amara oval, walnut — Mocka',src:'v',price:[549.99,549.99],dims:'1200 × 600 × 450',
@@ -268,18 +272,18 @@ const CATS=[
 ]},
 ];
 const LOOKS={
- 'Forest & Persian':{rug:'persian',coffee:'teak',lamp:'oken',side:'piper',media:'vteak',art:'botanical',curtain:'forest',plant:'kentia',soft:'rust',style:'clynn'},
- 'Olive & Teak':{rug:'kilim',coffee:'teak',lamp:'strand',side:'piper',media:'vteak',art:'abstract',curtain:'olive',plant:'fig',soft:'ochre',style:'books'},
- 'Teal & Walnut':{rug:'anatolian',coffee:'amara',lamp:'brass',side:'ugg',media:'besta',art:'graphic',curtain:'blue',plant:'kentia',soft:'blanket',style:'vinyl'},
- 'Collected Colour':{rug:'persian',coffee:'teak',lamp:'brass',side:'ugg',media:'vteak',art:'landscape',curtain:'cocoa',plant:'bop',soft:'ochre',style:'books'},
+ 'Forest & Kilim':{rug:'levent',coffee:'teak',lamp:'oken',side:'piper',media:'vteak',art:'botanical',curtain:'forest',plant:'kentia',soft:'rust',style:'clynn'},
+ 'Olive & Teak':{rug:'levent',coffee:'teak',lamp:'strand',side:'piper',media:'vteak',art:'abstract',curtain:'olive',plant:'fig',soft:'ochre',style:'books'},
+ 'Teal & Walnut':{rug:'vermilion',coffee:'amara',lamp:'brass',side:'ugg',media:'besta',art:'graphic',curtain:'blue',plant:'kentia',soft:'blanket',style:'vinyl'},
+ 'Collected Colour':{rug:'garnet',coffee:'teak',lamp:'brass',side:'ugg',media:'vteak',art:'landscape',curtain:'cocoa',plant:'bop',soft:'ochre',style:'books'},
 };
 const LOOK_NOTES={
- 'Forest & Persian':'Rust and navy wool, forest curtains and visible teak grain. Botanical art gives the patterned rug some breathing room.',
- 'Olive & Teak':'A graphic wool kilim, olive linen and warm teak. One colourful abstract keeps this relaxed rather than a period-room recreation.',
- 'Teal & Walnut':'Blue velvet and turquoise sheers with a blue/rose rug and walnut. Graphic art and pottery add personality without another large pattern.',
- 'Collected Colour':'A richly patterned Persian, cocoa velvet and aged teak with colourful landscape art, books and ochre textiles.',
+ 'Forest & Kilim':'The light geometric Levent kilim with forest curtains and visible teak grain. Botanical art adds colour above the couch.',
+ 'Olive & Teak':'The Levent kilim, olive linen and warm teak. One colourful abstract keeps this relaxed rather than a period-room recreation.',
+ 'Teal & Walnut':'Blue velvet and turquoise sheers with the blue and rose Vermilion Fade rug and walnut. Graphic art adds another note of colour.',
+ 'Collected Colour':'The compact red Hamadan rug, cocoa velvet and aged teak with colourful landscape art, books and ochre textiles.',
 };
-const LEGACY_OPTIONS={rug:{terra:'persian',arc:'kilim',eld:'kilim',layer:'persian'},art:{rail:'graphic',papa:'landscape',crown:'botanical'},curtain:{kmart:'forest',rylee:'olive'}};
+const LEGACY_OPTIONS={rug:{terra:'garnet',arc:'levent',eld:'levent',layer:'garnet',persian:'garnet',kilim:'levent',anatolian:'vermilion',hughes:'levent'},art:{rail:'graphic',papa:'landscape',crown:'botanical'},curtain:{kmart:'forest',rylee:'olive'}};
 
 /* ================================================================
    ROOM (metres) - estimated dimensions for the middle unit
@@ -288,12 +292,12 @@ const LEGACY_OPTIONS={rug:{terra:'persian',arc:'kilim',eld:'kilim',layer:'persia
    ================================================================ */
 const DIM0={W:4.25,D:4.5,couchL:2.7,couchD:.98,couchZ:.2,tv:46};
 const TVS={40:{w:.92,h:.54},46:{w:1.06,h:.62},50:{w:1.13,h:.66},55:{w:1.24,h:.72}};
-const RUGSZ={'160x230':[1.6,2.3],'150x200':[1.5,2],'200x290':[2,2.9],'200x300':[2,3]};
+const RUGSZ={'160x230':[1.6,2.3],'150x200':[1.5,2],'200x290':[2,2.9],'200x300':[2,3],'170x246':[1.7,2.46],'165x283':[1.65,2.83],'160x210':[1.6,2.1],'153x300':[1.53,3],'148x258':[1.48,2.58]};
 const H=2.4;
 let dims={...DIM0};
 let sel={};CATS.forEach(c=>sel[c.key]=c.options[0].id);
-let rugSize='200x300';
-Object.assign(sel,LOOKS['Forest & Persian']);
+let rugSize='170x246';
+Object.assign(sel,LOOKS['Forest & Kilim']);
 const TOYS=[
  {key:'triangle',label:'Climbing triangle',w:.72,d:.8,h:.8},
  {key:'train',label:'Circular train track',w:.9,d:.9,h:.09},
@@ -344,7 +348,6 @@ const travTex=()=>ctex('trav',512,512,(x,w,h)=>{const R=rng(9);x.fillStyle='#e3d
  for(let i=0;i<260;i++){x.fillStyle=`rgba(150,120,85,${.25+R()*.35})`;x.beginPath();x.ellipse(R()*w,R()*h,1+R()*6,.6+R()*1.6,0,0,7);x.fill()}});
 
 /* ---------- rugs ---------- */
-function stepDiamond(x,cx,cy,n,s,c){x.fillStyle=c;for(let k=0;k<n;k++){const ww=(n-k)*2*s;x.fillRect(cx-ww/2,cy-k*s-s/2,ww,s);x.fillRect(cx-ww/2,cy+k*s-s/2,ww,s)}}
 function persianDraw(p,seed=11){return(x,w,h)=>{const R=rng(seed);
  x.fillStyle=p.guard;x.fillRect(0,0,w,h);const o=w*.018;x.fillStyle=p.border;x.fillRect(o,o,w-2*o,h-2*o);
  const b=w*.13;
@@ -363,17 +366,26 @@ function persianDraw(p,seed=11){return(x,w,h)=>{const R=rng(seed);
  if(p.wear){for(let i=0;i<p.wear;i++){const g=x.createRadialGradient(R()*w,R()*h,0,R()*w,R()*h,40+R()*120);g.addColorStop(0,'rgba(240,220,200,.35)');g.addColorStop(1,'rgba(240,220,200,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}
   for(let i=0;i<900;i++){x.fillStyle=`rgba(245,230,210,${R()*.18})`;x.fillRect(R()*w,R()*h,4+R()*60,1+R()*2)}}}}
 const RUGDRAW={
- persian:persianDraw({guard:'#e8dcc3',border:'#1f2c4a',accent:'#c89a4a',field:'#8f2f22',motif:'#a6402c',small:'rgba(30,40,70,.35)'}),
- anatolian:persianDraw({guard:'#ded0b6',border:'#976759',accent:'#c19b6b',field:'#557779',motif:'#d3b49b',small:'rgba(225,200,170,.5)',wear:8},5),
- kilim:(x,w,h)=>{const R=rng(8),cols=['#9c462e','#526544','#c19742','#355b65'];x.fillStyle='#ddcba6';x.fillRect(0,0,w,h);
-  const b=w*.09;x.fillStyle='#66372c';x.fillRect(b,b,w-2*b,h-2*b);
-  for(let row=0;row<5;row++)for(let col=0;col<2;col++){const cx=w*(.3+col*.4),cy=h*(.12+row*.19);
-   stepDiamond(x,cx,cy,8,w*.017,cols[(row+col)%4]);stepDiamond(x,cx,cy,5,w*.017,'#dec49a');stepDiamond(x,cx,cy,3,w*.017,cols[(row+col+2)%4])}
-  noise(x,w,h,.13,R,8000,'240,220,180')},
- check:(x,w,h)=>{const R=rng(2);x.fillStyle='#aa8b6a';x.fillRect(0,0,w,h);
-  for(let i=0;i<w;i+=w/13){x.fillStyle='#70543e';x.fillRect(i,0,w*.012,h);x.fillStyle='#d2b99a';x.fillRect(i+w*.017,0,w*.006,h)}
-  for(let j=0;j<h;j+=h/19){x.fillStyle='#70543e';x.fillRect(0,j,w,h*.008);x.fillStyle='#d2b99a';x.fillRect(0,j+h*.012,w,h*.004)}
-  noise(x,w,h,.13,R,8000)},
+ vermilion:persianDraw({guard:'#e5d6c1',border:'#668183',accent:'#c38c80',field:'#c1aaa2',motif:'#d8cbb8',small:'rgba(64,92,98,.4)',wear:8},5),
+ garnet:persianDraw({guard:'#e6d9bb',border:'#d1bea0',accent:'#283747',field:'#9d3e32',motif:'#914033',small:'rgba(35,47,63,.4)'}),
+ bahri:(x,w,h)=>{const R=rng(14);x.fillStyle='#382b2b';x.fillRect(0,0,w,h);x.fillStyle='#eee0c7';x.fillRect(w*.035,h*.02,w*.93,h*.96);
+  x.fillStyle='#8c302c';x.fillRect(w*.1,h*.055,w*.8,h*.89);
+  for(let i=0;i<3;i++){const cy=h*(.2+i*.3);for(const [scale,c] of [[1,'#eee0c7'],[.92,'#302b2d'],[.78,'#b6513c'],[.55,'#8c302c'],[.3,'#e1c7a6']]){
+   x.fillStyle=c;x.beginPath();x.moveTo(w*.5,cy-h*.13*scale);x.lineTo(w*(.5+.32*scale),cy);x.lineTo(w*.5,cy+h*.13*scale);x.lineTo(w*(.5-.32*scale),cy);x.closePath();x.fill()}}
+  noise(x,w,h,.12,R,8000,'240,220,200')},
+ vefa:(x,w,h)=>{const R=rng(16);x.fillStyle='#d5aea1';x.fillRect(0,0,w,h);x.fillStyle='#f0e2d0';x.fillRect(w*.11,h*.07,w*.78,h*.86);
+  x.strokeStyle='#c19c8f';x.lineWidth=w*.004;
+  for(let row=0;row<6;row++)for(let col=0;col<3;col++){const cx=w*(.25+col*.25),cy=h*(.14+row*.14);
+   x.beginPath();for(let i=0;i<5;i++){const a=i*Math.PI*2/5;x.moveTo(cx,cy);x.quadraticCurveTo(cx+Math.cos(a+.4)*w*.05,cy+Math.sin(a+.4)*w*.05,cx+Math.cos(a)*w*.08,cy+Math.sin(a)*w*.08)}x.stroke()}
+  x.strokeStyle='#ead8c7';x.lineWidth=w*.008;x.strokeRect(w*.04,h*.025,w*.92,h*.95);x.strokeRect(w*.08,h*.05,w*.84,h*.9);
+  noise(x,w,h,.1,R,8000,'255,245,230')},
+ levent:(x,w,h)=>{const R=rng(8);x.fillStyle='#9e9a8b';x.fillRect(0,0,w,h);
+  x.strokeStyle='#e7e0cc';x.lineWidth=w*.012;x.strokeRect(w*.025,h*.025,w*.95,h*.95);
+  for(const cy of [h*.34,h*.68]){x.beginPath();x.moveTo(w*.5,cy-h*.15);x.lineTo(w*.72,cy);x.lineTo(w*.5,cy+h*.15);x.lineTo(w*.28,cy);x.closePath();x.stroke()}
+  x.lineWidth=w*.012;for(let y=h*.11;y<h*.92;y+=h*.055)for(const side of [0,1]){
+   const cx=w*(side?.83:.17);x.beginPath();x.moveTo(cx-w*.09,y-h*.012);x.lineTo(cx,y+h*.008);x.lineTo(cx+w*.09,y-h*.012);x.stroke()}
+  x.fillStyle='#b44f34';for(let y=h*.085;y<h*.94;y+=h*.09)for(const cx of [w*.075,w*.5,w*.925]){x.fillRect(cx-w*.012,y-h*.004,w*.024,h*.008);x.fillRect(cx-w*.006,y-h*.008,w*.012,h*.016)}
+  noise(x,w,h,.12,R,9000,'240,230,210')},
 };
 function rugTex(t,a,b){return ctex(`rug-${t}-${a}x${b}`,Math.round(1024*b/a),1024,RUGDRAW[t])}
 const fringeTex=()=>ctex('fringe',256,32,(x,w,h)=>{x.clearRect(0,0,w,h);for(let i=0;i<w;i+=4){x.fillStyle='#efe4cf';x.fillRect(i,0,2,h-Math.random()*6)}},{wrap:true});
@@ -768,7 +780,7 @@ function priceNote(k,o){return o.target?' (sourcing target)':k==='art'?' (includ
 function curtainDetails(o){return `<p class="small">For a 3100 mm track, with at least 1.8 to 1 gathering on each layer:</p><ul class="where small">${curtainPlan(o).layers.map(l=>`<li>${l.packs} ${l.panels===2?'pairs':'single-panel packs'} ${l.label}: ${l.packs*l.panels} panels, ${Math.round(l.width*100)} by 250 cm each. ${money(l.price)} per pack; ${money(l.cost)} total. Fullness ${(l.flatWidth/CURTAIN_SPAN).toFixed(2)} to 1.</li>`).join('')}</ul><p class="small">Fabric total only. Two tracks, brackets, gliders, hooks, hemming, delivery, fitting and any extra lining are excluded. Measure the installed drop before hemming.</p>`}
 function renderCards(){$('cards').innerHTML=CATS.map(c=>`<div class="card" id="card-${c.key}"><header><h3>${c.label}</h3><span class="badge ${c.now?'now':''}">${c.now?'Buy now':'Later · step '+c.phase}</span></header>
  ${c.note?`<div class="small">${c.note}</div>`:''}<select data-k="${c.key}">${c.options.map(o=>`<option value="${o.id}">${o.name}</option>`).join('')}${c.now?'':'<option value="">— none —</option>'}</select>${c.key==='rug'?'<div class="sizes" id="rugSizes"></div>':''}<div class="info" id="info-${c.key}"></div></div>`).join('');
- document.querySelectorAll('#cards select').forEach(s=>s.onchange=()=>{sel[s.dataset.k]=s.value;syncPanel();rebuild()})}
+ document.querySelectorAll('#cards select').forEach(s=>s.onchange=()=>{sel[s.dataset.k]=s.value;if(s.dataset.k==='rug')rugSize=Object.keys(opt('rug').sizes)[0];syncPanel();rebuild()})}
 function syncPanel(){CATS.forEach(c=>{const s=document.querySelector(`select[data-k=${c.key}]`);s.value=sel[c.key]||'';const o=opt(c.key);
  const links=o?(o.where||o.layers.map(l=>[l.label+' - IKEA NZ',l.url])):[];
  $('info-'+c.key).innerHTML=o?`<p class="why">${o.why}</p><div class="meta"><span><strong>${range(optionPrice(c.key,o))}${priceNote(c.key,o)}</strong></span>${o.dims?`<span>${o.dims}</span>`:''}${srcTag[o.src]}</div>${c.key==='curtain'?curtainDetails(o):''}<ul class="where">${links.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`).join('')}</ul>${o.check?`<div class="chk">Check: ${o.check}</div>`:''}`:'<p class="small">Not shown.</p>'});
